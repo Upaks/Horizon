@@ -419,3 +419,18 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 @media (prefers-reduced-motion:reduce){
   #turn.fold.near{animation:none;box-shadow:0 0 0 3px var(--accent)}
 }
+
+/* small screens: a calmer speed number (standard phones keep the big one) */
+@media (max-height:430px) and (max-width:480px){
+  .speed .n{font-size:clamp(52px,22vh,150px)}
+}
+@media (max-width:340px){
+  .speed .n{font-size:clamp(52px,min(24vh,24vw),210px)}
+  .speed .u{font-size:13px;letter-spacing:1.5px}
+}
+
+/* small screens: GPS shows as just a dot while it is fine (the words come back for warnings), so the top row never wraps */
+@media (max-width:480px),(max-height:430px){
+  #gpsChip:has(.dot.ok){padding:9px}
+  #gpsChip:has(.dot.ok) #gpsText{display:none}
+}
