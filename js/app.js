@@ -168,6 +168,18 @@
     if (e.originalEvent && state.follow) { state.follow = false; H.emit('follow'); }
   }));
   H.recenter = () => { state.follow = true; H.emit('follow'); moveCamera(); };
+  // while navigating, the map comes back to following you by itself 5 s after your last touch
+  // (not when browsing with no route, and not while a route preview is open: both want the map to stay where you put it)
+  const AUTO_RETURN_MS = 5000;
+  let returnTimer = null;
+  const armReturn = () => {
+    clearTimeout(returnTimer);
+    returnTimer = setTimeout(() => {
+      if (!state.follow && H.nav && H.nav.active && !H.nav.previewing) H.recenter();
+    }, AUTO_RETURN_MS);
+  };
+  ['movestart', 'move', 'moveend'].forEach((ev) => map.on(ev, (e) => { if (e.originalEvent && !state.follow) armReturn(); }));
+  H.on('follow', () => { if (!state.follow) armReturn(); else clearTimeout(returnTimer); });
   // two looks for the same action: a labelled pill on wide screens, a round icon button beside the controls on small ones
   H.on('follow', () => { $('#recenter').classList.toggle('hidden', state.follow); $('#recenterBtn').classList.toggle('hidden', state.follow); });
   $('#recenter').onclick = () => H.recenter();

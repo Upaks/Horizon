@@ -10,6 +10,7 @@
   const EMPTY = { type: 'FeatureCollection', features: [] };
 
   const nav = H.nav = { active: false, dest: null, route: null };
+  Object.defineProperty(nav, 'previewing', { get: () => !!pending }); // a route preview is open
   let coords = [], cum = [], steps = [], stepStart = [], scale = 1;
   let idx = 0, along = 0, offCount = 0, lastReroute = 0, rerouting = false, simAlong = 0;
   let said = new Set(), pending = null, destMarker = null, toastTimer = null;
