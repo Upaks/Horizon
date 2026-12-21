@@ -19,6 +19,7 @@
     themePref: q.get('theme') || store.get('theme', 'auto'),
     muted: store.get('muted', false),
     sim: q.has('sim'), follow: true, alert: 'none',
+    trip: store.get('trip', 0), maxSpeed: store.get('maxSpeed', 0), // km and km/h, kept between visits
   };
 
   // tiny shared API so other files (voice.js, nav.js, later steps) can plug in
@@ -40,6 +41,7 @@
   const THEME_COLOR = { midnight: '#0B1220', dusk: '#1C1713', paper: '#F4F1EA' };
   let activeTheme = 'midnight';
   H.palette = () => PALETTE[activeTheme];
+  H.isNight = () => isNight(new Date(), state.lat, state.lon);
 
   function isNight(date, lat, lon) {
     if (lat == null) { const h = date.getHours(); return h < 6 || h >= 19; }
@@ -197,9 +199,12 @@
         state.anchor = cur;
       }
     }
+    const prevCur = state.lastCur;
     state.lastCur = cur;
     state.speed = state.lastFix ? state.speed + (kmh - state.speed) * 0.6 : kmh;
     if (state.speed < 3) state.speed = 0;
+    if (state.speed >= 5 && prevCur) { const d = distM(prevCur, cur); if (d < 250) state.trip += d / 1000; } // trip meter
+    if (state.speed > state.maxSpeed) state.maxSpeed = state.speed;
 
     if (f.heading != null && !isNaN(f.heading) && kmh > 3) state.heading = f.heading;
     else if (state.prev && kmh > 3 && distM(state.prev, cur) > 4) state.heading = bearing(state.prev, cur);
@@ -241,6 +246,7 @@
     dot.className = cls; $('#gpsText').textContent = txt;
   }
   setInterval(tickStatus, 1000);
+  setInterval(() => { store.set('trip', +state.trip.toFixed(2)); store.set('maxSpeed', Math.round(state.maxSpeed)); }, 20000);
   setInterval(applyTheme, 60000);
 
   /* ---------- controls ---------- */

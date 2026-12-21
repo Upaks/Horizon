@@ -85,6 +85,39 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 .haz.show{transform:translate(-50%,0)}
 .haz svg{width:clamp(22px,5vh,30px);height:clamp(22px,5vh,30px);color:var(--warn);flex:none}
 .haz span{color:var(--muted);font-weight:600}
+/* ---------- weather chip + parked screen ---------- */
+.theme-midnight{--sky1:#0a1430;--sky2:#16264a}
+.theme-dusk{--sky1:#2a1d14;--sky2:#5a3a1e}
+.theme-paper{--sky1:#cfe3ee;--sky2:#f4ead2}
+#wxChip{cursor:pointer}
+#wxChip svg{width:22px;height:22px;color:var(--accent)}
+#wxChip.rainy svg{color:var(--warn)}
+.parked{position:absolute;inset:0;z-index:12;color:var(--text);cursor:pointer}
+.parked .sky{position:absolute;inset:0;background:linear-gradient(180deg,var(--sky1),var(--sky2));overflow:hidden}
+.parked .stars,.parked .sun,.parked .shade,.parked .rainfx{position:absolute;display:none}
+.parked .stars{left:0;top:0;width:2px;height:2px;border-radius:50%}
+.parked[data-night="1"] .stars{display:block}
+.parked[data-kind="cloud"] .stars,.parked[data-kind="rain"] .stars,.parked[data-kind="storm"] .stars,.parked[data-kind="fog"] .stars{opacity:.25}
+.parked .sun{right:16vw;top:9vh;width:clamp(70px,22vh,120px);height:clamp(70px,22vh,120px);border-radius:50%;background:#ffd36e;box-shadow:0 0 80px 30px rgba(255,211,110,.55)}
+.parked[data-night="0"][data-kind="clear"] .sun{display:block}
+.parked .shade{inset:0;background:rgba(110,120,135,.3)}
+.parked[data-kind="cloud"] .shade,.parked[data-kind="fog"] .shade{display:block}
+.parked[data-kind="rain"] .shade,.parked[data-kind="storm"] .shade{display:block;background:rgba(60,70,90,.45)}
+.parked .rainfx{inset:-20% 0 0 0;background:repeating-linear-gradient(105deg,transparent 0 16px,rgba(190,210,235,.32) 16px 17px);animation:rainfall .55s linear infinite}
+.parked[data-kind="rain"] .rainfx,.parked[data-kind="storm"] .rainfx{display:block}
+@keyframes rainfall{to{transform:translate(-26px,52px)}}
+.pw-clock{position:absolute;left:max(28px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));font:600 clamp(18px,4.6vh,28px) var(--body)}
+.pw-main{position:absolute;left:max(40px,6vw);top:clamp(44px,12vh,90px)}
+.pw-temp{font:var(--dw) clamp(90px,34vh,190px)/1 var(--disp)}
+.pw-cond{font:600 clamp(22px,6vh,36px) var(--body);margin-top:clamp(2px,1vh,10px)}
+.pw-sub{font:400 clamp(13px,3.2vh,20px) var(--body);color:var(--muted);margin-top:8px;max-width:86vw}
+.pw-cards{position:absolute;left:max(40px,6vw);right:max(24px,3vw);bottom:clamp(34px,9vh,64px);display:flex;gap:clamp(10px,2vw,20px);flex-wrap:wrap}
+.pw-cards .card{position:static;width:clamp(120px,19vw,230px);height:auto;padding:clamp(10px,2.4vh,18px) clamp(14px,2vw,22px);border-radius:20px}
+.pw-cards small{color:var(--muted);font:600 clamp(11px,2.4vh,15px) var(--body);letter-spacing:1px;text-transform:uppercase;display:block}
+.pw-cards b{display:block;font:var(--dw) clamp(24px,6.4vh,40px) var(--disp);margin-top:6px}
+.pw-cards em{display:block;font:normal 400 clamp(11px,2.4vh,14px) var(--body);color:var(--muted);margin-top:2px}
+.pw-foot{position:absolute;left:max(40px,6vw);right:max(24px,3vw);bottom:clamp(8px,2vh,18px);display:flex;justify-content:space-between;font:400 clamp(11px,2.4vh,14px) var(--body);color:var(--muted)}
+.seg button#radarBtn.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .pbtns{flex-wrap:wrap}
 .warnchip{color:var(--warn);border-color:var(--warn);font-weight:700}
 .wide{width:100%;margin-top:10px}
