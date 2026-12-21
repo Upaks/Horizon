@@ -180,8 +180,21 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 @media (max-width:760px){
   .mini{left:12px;right:44px;bottom:8px}
   .speed{bottom:calc(clamp(54px,12vh,92px) + 56px)}.bar{bottom:calc(clamp(34px,8vh,64px) + 56px)}.ease{bottom:calc(clamp(8px,2.4vh,20px) + 56px)}
-  .controls{bottom:84px}
+  .controls{bottom:84px;right:max(16px,env(safe-area-inset-right))}
   .mgrid{grid-template-columns:1fr;overflow:auto;height:auto;max-height:100%}.msheet{height:min(88vh,600px)}
+  /* phones held upright: keep the big number clear of the button column, and the top row uncrowded */
+  .speed .n{font-size:clamp(84px,min(38vh,34vw),210px)}
+  .speed .u{letter-spacing:2px}
+  .speed{left:max(22px,env(safe-area-inset-left))}.bar{left:max(28px,env(safe-area-inset-left))}.ease{left:max(28px,env(safe-area-inset-left))}
+  .clock{left:max(16px,env(safe-area-inset-left))}
+  .chips{right:max(16px,env(safe-area-inset-right));gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 100px)}
+  .chip{padding:5px 10px 5px 8px;font-size:14px;gap:6px}
+  #cardinal{display:none}
+  .limit{right:max(16px,env(safe-area-inset-right));top:max(100px,calc(env(safe-area-inset-top) + 84px))}
+  .sheet{top:12px;bottom:12px;right:max(12px,env(safe-area-inset-right));width:calc(100vw - 24px);max-width:420px}
+}
+@media (max-width:760px) and (max-height:430px){
+  .limit{top:64px}.chips{max-width:none;flex-wrap:nowrap}.speed .n{font-size:clamp(84px,38vh,210px)}
 }
 .seg button#radarBtn.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .pbtns{flex-wrap:wrap}

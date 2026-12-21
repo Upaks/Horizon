@@ -156,7 +156,8 @@
     state.zoom += (targetZoom - state.zoom) * 0.25; // smooth so it never jumps
     const opts = {
       center: [state.lon, state.lat], bearing: state.heading, zoom: state.zoom, pitch: 55,
-      padding: { top: Math.round(innerHeight * 0.32), bottom: 0, left: 0, right: 0 },
+      // landscape: you ride in the lower part of the screen; upright phone: keep the arrow above the big speed number
+      padding: { top: Math.round(innerHeight * (innerHeight > innerWidth * 1.1 ? 0.08 : 0.32)), bottom: 0, left: 0, right: 0 },
     };
     if (first) { map.jumpTo(opts); first = false; }
     else map.easeTo({ ...opts, duration: 900, easing: (t) => t, essential: true });
