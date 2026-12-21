@@ -104,6 +104,105 @@ icons/                  app icons
 vendor/                 MapLibre GL JS (kept in the repo on purpose)
 ```
 
+## Architecture
+
+Horizon is a **static, client-only app**. There is no backend and no build step. The server only hands out files; everything else runs in the browser on the phone and talks directly to the free services listed above.
+
+```mermaid
+flowchart LR
+  subgraph Phone["Your phone (browser / installed app)"]
+    UI["index.html + css/style.css"]
+    JS["js/*.js modules<br/>shared Horizon object"]
+    SW["Service worker (sw.js)"]
+    LS[("localStorage<br/>settings, trip, fuel,<br/>active route, ride in progress")]
+    IDB[("IndexedDB<br/>songs, finished rides")]
+    CS[("Cache Storage<br/>app files, map tiles,<br/>hazard data")]
+    GPS["GPS (Geolocation API)"]
+  end
+  Host["Static host (Render)"]
+  Ext["Free services<br/>OpenFreeMap, OSRM, Photon,<br/>Overpass, Open-Meteo, RainViewer"]
+
+  GPS --> JS
+  UI <--> JS
+  JS <--> LS
+  JS <--> IDB
+  JS -->|fetch| SW
+  SW <--> CS
+  SW -->|network| Ext
+  SW -->|app files| Host
+```
+
+### How the modules fit together
+
+All scripts are plain files loaded in order from `index.html`. They share one global object, `window.Horizon`, which holds the state (position, speed, heading), a small set of helpers (storage, speech, toasts, map access), and an **event bus** (`on` / `emit`). Modules do not import each other; they react to events.
+
+| Event | Sent when | Used by |
+|---|---|---|
+| `fix` | a new GPS position arrives (after filtering) | navigation, hazards, weather, music, rides |
+| `start` | the rider taps Start (unlocks audio and speech) | voice, navigation, music, weather |
+| `alert` | overspeed level changes | voice |
+| `mute` | the voice button is toggled | voice |
+| `say` | the app is about to speak | music (lowers volume while it talks) |
+| `follow` | free-look turns on or off | Recenter button |
+| `style` / `recolor` | the map style loads or the theme changes | navigation, hazards, weather |
+| `net` | online or offline status changes | weather, offline badge |
+| `navend` | a navigated trip ends | rides |
+
+`js/app.js` loads first. It owns the map, GPS handling, themes and the menu, and it creates `Horizon`. The other modules attach features to it:
+
+```
+app.js ─┬─ voice.js     speech + chimes, reacts to alert / say
+        ├─ nav.js       search, OSRM route, turn card, reroute, resume
+        ├─ hazards.js   Overpass cells -> speed limit + hazard banner + map dots
+        ├─ weather.js   Open-Meteo, parked screen, radar, trip meter
+        ├─ music.js     songs in IndexedDB, speed bands, two-deck crossfade
+        ├─ rides.js     ride log, street-map recap, fuel reminder
+        └─ offline.js   service worker setup, tile downloader, install button
+```
+
+### From GPS to the screen
+
+1. The browser gives a position. `app.js` filters it: tiny speeds under 4 km/h count as zero, and when a device reports no speed (laptops) small position jitter is ignored. It then updates `Horizon.state` and sends `fix`.
+2. The camera follows with a heading-up, tilted view and a zoom that pulls out as you go faster.
+3. Each module reacts to `fix`: navigation measures progress along the route, hazards match the road you are on to a speed limit and warn about what is ahead, music picks a speed band, rides records a point about every 30 m.
+
+### Map and data
+
+- The map is **MapLibre GL** drawing OpenFreeMap vector tiles. The base style is recoloured in JavaScript to match the chosen theme, so there is one map style and three looks.
+- Speed limits and hazards come from **Overpass**, requested in small 0.025° cells, parsed into drivable roads and hazard points, and cached so they work offline. Several Overpass mirrors are tried in turn.
+- Routes come from the public **OSRM** server. The route, steps and destination are saved locally so a trip can be resumed with no signal.
+
+### Offline strategy (service worker)
+
+| What | Strategy | Cache |
+|---|---|---|
+| App files (HTML, CSS, JS) | network first, cached copy if offline | `hz-shell-vN` |
+| Map style and tile metadata | network first with a short timeout, then cache | `hz-meta` |
+| Map tiles, fonts, sprites | cache first | `hz-runtime` (newest 2,500 kept) |
+| Areas and routes you saved on purpose | cache first, never trimmed | `hz-saved` |
+| Hazard and speed-limit cells | stored by the app | `hz-data` |
+
+Network-first for the app files means a new deploy shows up as soon as you are online. Bump `SHELL` in `sw.js` when you add or rename files.
+
+### Where data lives
+
+| Data | Stored in |
+|---|---|
+| Theme, mute, music mode, fuel settings, trip meter | localStorage |
+| Active route (for resume), ride in progress, last weather | localStorage |
+| Songs (files and details) | IndexedDB `horizon-music` |
+| Finished rides (route points with time and speed) | IndexedDB `horizon-rides` |
+| App files, map tiles, hazard data | Cache Storage |
+
+Nothing leaves the phone except requests to the public services, so there is nothing to host, secure or pay for beyond static files.
+
+### Design choices
+
+- **No framework, no build.** Keeps it easy to read, easy to host anywhere, and fast to load on a phone.
+- **One shared object plus events** instead of imports, so each feature stays in its own file and can be removed without touching the others.
+- **Cache early, assume bad signal.** Every network feature has a stored fallback and shows when its data was last updated.
+- **Vendored MapLibre.** Version 5 is kept in `vendor/` so the app does not depend on a CDN and works offline from the first load.
+
 ## Good to know
 
 - **Fuel range is an estimate.** The app cannot read your real tank. It counts distance since you last tapped "Just filled up". Keep a reserve.
