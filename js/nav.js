@@ -178,7 +178,7 @@
   $('#goBtn').onclick = () => { if (!pending) return; const p = pending; pending = null; $('#preview').classList.add('hidden'); startNav(p.dest, p.route); };
 
   function startNav(dest, route) {
-    document.body.classList.add('navigating');
+    document.body.classList.add('navigating'); foldTurn(true);
     nav.active = true; nav.dest = dest; prepare(route); saveNav(); simAlong = 0; lastReroute = Date.now();
     placePin(dest); showRoute();
     $('#turn').classList.remove('hidden');
@@ -190,11 +190,24 @@
     document.body.classList.remove('navigating');
     nav.active = false; nav.dest = null; nav.route = null; coords = []; steps = [];
     H.store.set('activeNav', null);
-    $('#turn').classList.add('hidden'); setLine(null); clearPin();
+    $('#turn').classList.add('hidden'); $('#turn').classList.remove('near'); foldTurn(true); setLine(null); clearPin();
     if (msg) H.say(msg, { interrupt: true });
     H.emit('navend', msg || '');
   }
   $('#endNav').onclick = () => stopNav('Navigation ended.');
+
+  // On small screens the turn card shows as just an arrow + distance ("fold"); tap it to open the full card,
+  // tap anywhere else (or wait 8 s) to fold it again. Wide screens always show the full card (CSS only folds small ones).
+  const turnCard = $('#turn');
+  let foldTimer = null;
+  function foldTurn(on) {
+    clearTimeout(foldTimer);
+    turnCard.classList.toggle('fold', on);
+    if (!on) foldTimer = setTimeout(() => foldTurn(true), 8000);
+  }
+  turnCard.addEventListener('click', (e) => { if (!e.target.closest('#endNav')) foldTurn(!turnCard.classList.contains('fold')); });
+  document.addEventListener('pointerdown', (e) => { if (!turnCard.classList.contains('fold') && !turnCard.contains(e.target)) foldTurn(true); });
+  foldTurn(true);
 
   async function reroute() {
     const now = Date.now();
@@ -237,6 +250,7 @@
     $('#tdist').textContent = fmtDist(distTo);
     $('#ttext').textContent = txt;
     $('#teta').textContent = `${fmtDist(remain)} left · arrive ${clock(Date.now() + (nav.route.duration * remain / nav.route.distance) * 1000)}`;
+    $('#turn').classList.toggle('near', distTo <= 50); // the folded arrow pulses in the last 50 m
 
     const mps = state.speed / 3.6;
     const far = Math.min(1500, Math.max(300, mps * 35)), near = Math.min(300, Math.max(70, mps * 9));
