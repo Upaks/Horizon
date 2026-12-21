@@ -125,51 +125,83 @@
 
 <div class="sheet glass hidden" id="sheet">
   <div class="sheet-head"><b>Menu</b><button id="closeSheet" class="x" aria-label="Close">✕</button></div>
-  <div class="sec">Theme</div>
-  <div class="seg" id="themeSeg">
-    <button data-t="auto">Auto</button>
-    <button data-t="midnight">Midnight</button>
-    <button data-t="paper">Paper</button>
-    <button data-t="dusk">Dusk</button>
-  </div>
-  <p class="note">Auto uses Midnight after sunset and Paper by day, based on your location.</p>
-  <div class="sec">Music: when your speed changes</div>
-  <div class="seg three" id="mSwitchSeg">
-    <button data-m="now">Switch now</button>
-    <button data-m="smart">Smart</button>
-    <button data-m="finish">Finish song</button>
-  </div>
-  <p class="note" id="mSwitchNote"></p>
-  <div class="sec">Weather</div>
-  <div class="seg">
-    <button id="wxScreenBtn">Weather screen</button>
-    <button id="radarBtn">Rain radar: Off</button>
-  </div>
-  <p class="note" id="wxStamp"></p>
-  <div class="sec">Trip</div>
-  <p class="note" id="tripInfo"></p>
-  <button class="ghost wide" id="resetTrip">Reset trip</button>
-  <div class="sec">Rides</div>
-  <p class="note" id="rideInfo"></p>
-  <div class="seg">
-    <button id="ridesBtn">Ride log</button>
-    <button id="endRideBtn">End ride</button>
-  </div>
-  <div class="sec">Fuel</div>
-  <p class="note" id="fuelInfo"></p>
-  <button class="ghost wide" id="fuelBtn">Fuel and range</button>
-  <div class="sec">Offline maps</div>
-  <p class="note" id="offInfo">Checking storage…</p>
-  <div class="seg">
-    <button id="saveView">Save area here</button>
-    <button id="saveRoute">Save route</button>
-  </div>
-  <div class="dlbar hidden" id="dlBar"><i id="dlFill"></i></div>
-  <button class="ghost wide" id="clearMaps">Clear saved maps</button>
-  <button class="ghost wide hidden" id="installBtn">Install app</button>
-  <p class="note">iPhone: tap Share, then Add to Home Screen. Saving a route stores the map along it, with a margin, so it still draws with no signal.</p>
-  <div class="sec">About</div>
-  <p class="note">Horizon · map data © OpenStreetMap contributors · tiles by OpenFreeMap · rendered with MapLibre · weather by Open-Meteo · rain radar by RainViewer · routing by OSRM · search by Photon.</p>
+
+  <details class="grp" data-g="look">
+    <summary>Appearance</summary>
+    <div class="gbody">
+      <div class="seg" id="themeSeg">
+        <button data-t="auto">Auto</button>
+        <button data-t="midnight">Midnight</button>
+        <button data-t="paper">Paper</button>
+        <button data-t="dusk">Dusk</button>
+      </div>
+      <p class="note">Auto uses Midnight after sunset and Paper by day, based on your location.</p>
+    </div>
+  </details>
+
+  <details class="grp" data-g="music">
+    <summary>Music</summary>
+    <div class="gbody">
+      <div class="sec">When your speed changes</div>
+      <div class="seg three" id="mSwitchSeg">
+        <button data-m="now">Switch now</button>
+        <button data-m="smart">Smart</button>
+        <button data-m="finish">Finish song</button>
+      </div>
+      <p class="note" id="mSwitchNote"></p>
+    </div>
+  </details>
+
+  <details class="grp" data-g="rides">
+    <summary>Rides and fuel</summary>
+    <div class="gbody">
+      <div class="sec">Trip</div>
+      <p class="note" id="tripInfo"></p>
+      <button class="ghost wide" id="resetTrip">Reset trip</button>
+      <div class="sec">Rides</div>
+      <p class="note" id="rideInfo"></p>
+      <div class="seg">
+        <button id="ridesBtn">Ride log</button>
+        <button id="endRideBtn">End ride</button>
+      </div>
+      <div class="sec">Fuel</div>
+      <p class="note" id="fuelInfo"></p>
+      <button class="ghost wide" id="fuelBtn">Fuel and range</button>
+    </div>
+  </details>
+
+  <details class="grp" data-g="wx">
+    <summary>Weather</summary>
+    <div class="gbody">
+      <div class="seg">
+        <button id="wxScreenBtn">Weather screen</button>
+        <button id="radarBtn">Rain radar: Off</button>
+      </div>
+      <p class="note" id="wxStamp"></p>
+    </div>
+  </details>
+
+  <details class="grp" data-g="off">
+    <summary>Offline maps</summary>
+    <div class="gbody">
+      <p class="note" id="offInfo">Checking storage…</p>
+      <div class="seg">
+        <button id="saveView">Save area here</button>
+        <button id="saveRoute">Save route</button>
+      </div>
+      <div class="dlbar hidden" id="dlBar"><i id="dlFill"></i></div>
+      <button class="ghost wide" id="clearMaps">Clear saved maps</button>
+      <button class="ghost wide hidden" id="installBtn">Install app</button>
+      <p class="note">iPhone: tap Share, then Add to Home Screen. Saving a route stores the map along it, with a margin, so it still draws with no signal.</p>
+    </div>
+  </details>
+
+  <details class="grp" data-g="about">
+    <summary>About</summary>
+    <div class="gbody">
+      <p class="note">Horizon · map data © OpenStreetMap contributors · tiles by OpenFreeMap · rendered with MapLibre · weather by Open-Meteo · rain radar by RainViewer · routing by OSRM · search by Photon.</p>
+    </div>
+  </details>
 </div>
 
 <div class="parked hidden" id="parked" data-kind="cloud" data-night="0">

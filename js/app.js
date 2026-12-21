@@ -271,6 +271,16 @@
     if (!$('#sheet').classList.contains('hidden') && !e.target.closest('#sheet, #menuBtn')) $('#sheet').classList.add('hidden');
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sheet').classList.add('hidden'); });
+  // menu sections fold open and closed, one at a time, and the last one you used stays open
+  const groups = [...document.querySelectorAll('#sheet .grp')];
+  const lastGroup = store.get('menuGroup', '');
+  groups.forEach((g) => {
+    g.open = g.dataset.g === lastGroup;
+    g.addEventListener('toggle', () => {
+      if (g.open) { groups.forEach((o) => { if (o !== g) o.open = false; }); store.set('menuGroup', g.dataset.g); }
+      else if (!groups.some((o) => o.open)) store.set('menuGroup', '');
+    });
+  });
   $('#themeSeg').onclick = (e) => {
     const t = e.target.dataset && e.target.dataset.t; if (!t) return;
     state.themePref = t; store.set('theme', t); applyTheme();
