@@ -102,7 +102,12 @@
   }
   let mapReady = false;
   // recolor as soon as the style is parsed, before tiles draw, so the default light map never flashes
-  map.on('style.load', () => { mapReady = true; H.emit('style'); recolorMap(); });
+  map.on('style.load', () => {
+    mapReady = true; H.emit('style'); recolorMap();
+    // keep the credit as the small (i) button so it never sits under the music strip; full credits are also in the menu
+    const fold = () => { const at = document.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); };
+    fold(); map.once('idle', fold); setTimeout(fold, 2500);
+  });
 
   function recolorMap() { recolorBase(); H.emit('recolor'); }
   function recolorBase() {

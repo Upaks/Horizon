@@ -8,6 +8,7 @@
   H.say = (text, { interrupt = false } = {}) => {
     H.lastSay = text; H.log('say: ' + text);
     if (H.state.muted || !synth) return;
+    H.emit('say', text); // lets the music player lower its volume while we speak
     if (interrupt) synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; u.rate = 1.02;

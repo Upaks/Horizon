@@ -57,6 +57,47 @@
 <button class="glass pill hidden" id="recenter">⌖ Recenter</button>
 <div class="glass toast hidden" id="toast"></div>
 
+<div class="glass mini" id="mini">
+  <div class="mart"></div>
+  <div class="mt"><b id="miniName">Add your music</b><span id="miniBand"></span></div>
+  <button class="mbtn" id="miniPrev" aria-label="Previous song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5l-9 7 9 7zM5 5h2v14H5z"/></svg></button>
+  <button class="mbtn pl" id="miniPlay" aria-label="Play or pause"></button>
+  <button class="mbtn" id="miniNext" aria-label="Next song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5l9 7-9 7zM17 5h2v14h-2z"/></svg></button>
+</div>
+
+<div class="glass msheet" id="msheet">
+  <div class="mhandle"></div>
+  <button class="x mclose" id="mClose" aria-label="Close music">✕</button>
+  <div class="mgrid">
+    <div class="mplayer">
+      <div class="mtop">
+        <div class="mart big"></div>
+        <div class="minfo"><b id="mTitle">No music yet</b><span id="mSub"></span></div>
+      </div>
+      <div class="wave" id="wave"></div>
+      <div class="mprog"><span id="mCur">0:00</span><div id="mBar"><i id="mFill"></i></div><span id="mDur">0:00</span></div>
+      <div class="mctl">
+        <button class="mbtn" id="mPrev" aria-label="Previous song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5l-9 7 9 7zM5 5h2v14H5z"/></svg></button>
+        <button class="mbtn pl big" id="mPlay" aria-label="Play or pause"></button>
+        <button class="mbtn" id="mNext" aria-label="Next song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5l9 7-9 7zM17 5h2v14h-2z"/></svg></button>
+      </div>
+      <button class="ghost wide" id="autoBtn">Auto by speed: On</button>
+    </div>
+    <div class="mlist">
+      <div class="tabs" id="mTabs">
+        <button data-b="all" class="on">All</button><button data-b="low">Under 50</button><button data-b="mid">50–90</button><button data-b="high">90+</button>
+      </div>
+      <div class="tlist" id="tList"></div>
+      <div class="mfoot">
+        <button class="go sm" id="addBtn">+ Add songs</button>
+        <button class="ghost" id="clearMusic">Clear all</button>
+      </div>
+      <p class="note" id="mStore"></p>
+    </div>
+  </div>
+  <input type="file" id="fileIn" accept="audio/*" multiple hidden>
+</div>
+
 <div class="glass search hidden" id="search">
   <div class="srow">
     <input id="q" type="search" placeholder="Where to?" autocomplete="off" enterkeyhint="search">
@@ -145,6 +186,7 @@
 <script src="js/nav.js"></script>
 <script src="js/hazards.js"></script>
 <script src="js/weather.js"></script>
+<script src="js/music.js"></script>
 <script src="js/offline.js"></script>
 </body>
 </html>
