@@ -172,15 +172,27 @@
 
   function onFix(f) {
     const now = Date.now();
-    let kmh = f.speed != null && !isNaN(f.speed) ? f.speed * 3.6 : null;
     const cur = { lat: f.lat, lon: f.lon, t: now };
-    if (kmh == null && state.prev) {
-      const dt = (now - state.prev.t) / 1000;
-      if (dt > 0.3 && dt < 10) kmh = (distM(state.prev, cur) / dt) * 3.6;
+    const acc = f.acc != null && !isNaN(f.acc) ? f.acc : 20;
+    let kmh;
+    if (f.speed != null && !isNaN(f.speed)) {
+      kmh = f.speed * 3.6;                      // real GPS doppler speed: trust it
+      if (kmh < 4) kmh = 0;                     // tiny readings are noise
+    } else {
+      // No speed reported (laptops, weak fixes): work it out from movement, but
+      // ignore any movement smaller than the position error, since that is just jitter.
+      const noise = Math.max(2 * acc, 10);
+      if (!state.anchor) state.anchor = cur;
+      if (distM(state.anchor, cur) <= noise) kmh = 0;
+      else {
+        const dt = state.lastCur ? (now - state.lastCur.t) / 1000 : 0;
+        kmh = dt > 0.3 && dt < 10 ? (distM(state.lastCur, cur) / dt) * 3.6 : 0;
+        state.anchor = cur;
+      }
     }
-    if (kmh == null) kmh = 0;
+    state.lastCur = cur;
     state.speed = state.lastFix ? state.speed + (kmh - state.speed) * 0.6 : kmh;
-    if (state.speed < 2) state.speed = 0;
+    if (state.speed < 3) state.speed = 0;
 
     if (f.heading != null && !isNaN(f.heading) && kmh > 3) state.heading = f.heading;
     else if (state.prev && kmh > 3 && distM(state.prev, cur) > 4) state.heading = bearing(state.prev, cur);
