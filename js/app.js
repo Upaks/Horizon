@@ -28,6 +28,7 @@
     on: (e, f) => (handlers[e] = handlers[e] || []).push(f),
     emit: (e, d) => (handlers[e] || []).forEach((f) => { try { f(d); } catch (err) { console.error(err); } }),
     log: () => {},
+    styleUrl: 'https://tiles.openfreemap.org/styles/positron',
   };
 
   /* ---------- themes: CSS class + map palette ---------- */
@@ -74,7 +75,7 @@
   const startCenter = state.sim ? [151.2093, -33.8688] : [134, -25];
   const map = new maplibregl.Map({
     container: 'map',
-    style: 'https://tiles.openfreemap.org/styles/positron',
+    style: H.styleUrl,
     center: startCenter, zoom: state.sim ? 16 : 3.2, pitch: state.sim ? 55 : 0,
     attributionControl: { compact: true },
     fadeDuration: 0, maxPitch: 70,
@@ -298,5 +299,5 @@
 
   state.themePref = ['auto', 'midnight', 'paper', 'dusk'].includes(state.themePref) ? state.themePref : 'auto';
   applyTheme(); tickStatus(); render();
-  if (q.has('autostart')) start();
+  if (q.has('autostart')) addEventListener('load', start); // after every script has registered its handlers
 })();

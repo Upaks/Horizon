@@ -174,11 +174,11 @@
       map.fitBounds(b, { padding: { top: 110, bottom: 90, left: 80, right: 150 }, pitch: 0, bearing: 0, duration: 900, maxZoom: 16 });
     } catch (e) { toast('Could not find a route. It needs a connection and a road route to the place.'); }
   }
-  $('#cancelBtn').onclick = () => { pending = null; $('#preview').classList.add('hidden'); if (!nav.active) { setLine(null); clearPin(); } else showRoute(); H.recenter(); };
+  $('#cancelBtn').onclick = () => { if (pending && pending.resume) H.store.set('activeNav', null); pending = null; $('#preview').classList.add('hidden'); if (!nav.active) { setLine(null); clearPin(); } else showRoute(); H.recenter(); };
   $('#goBtn').onclick = () => { if (!pending) return; const p = pending; pending = null; $('#preview').classList.add('hidden'); startNav(p.dest, p.route); };
 
   function startNav(dest, route) {
-    nav.active = true; nav.dest = dest; prepare(route); simAlong = 0; lastReroute = Date.now();
+    nav.active = true; nav.dest = dest; prepare(route); saveNav(); simAlong = 0; lastReroute = Date.now();
     placePin(dest); showRoute();
     $('#turn').classList.remove('hidden');
     H.recenter(); guide();
@@ -187,6 +187,7 @@
   function showRoute() { setLine(coords); }
   function stopNav(msg) {
     nav.active = false; nav.dest = null; nav.route = null; coords = []; steps = [];
+    H.store.set('activeNav', null);
     $('#turn').classList.add('hidden'); setLine(null); clearPin();
     if (msg) H.say(msg, { interrupt: true });
   }
@@ -199,7 +200,7 @@
     H.say('Rerouting.', { interrupt: true }); toast('Rerouting…');
     try {
       const r = await fetchRoute({ lat: state.lat, lon: state.lon }, nav.dest);
-      if (nav.active) { prepare(r); showRoute(); simAlong = 0; }
+      if (nav.active) { prepare(r); saveNav(); showRoute(); simAlong = 0; }
     } catch (e) { toast('Could not reroute. Check your signal.'); }
     finally { rerouting = false; }
   }
@@ -271,6 +272,29 @@
       return { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t, heading: bearing(a, b) };
     },
   };
+
+  /* ---------- keep the trip across reloads / app restarts (works with no signal) ---------- */
+  function saveNav() {
+    const r = nav.route; if (!r) return;
+    H.store.set('activeNav', {
+      t: Date.now(), dest: nav.dest,
+      route: { distance: r.distance, duration: r.duration, geometry: r.geometry,
+        legs: [{ steps: steps.map((s) => ({ distance: s.distance, duration: s.duration, name: s.name, ref: s.ref, maneuver: s.maneuver })) }] },
+    });
+  }
+  H.on('start', () => {
+    const s = H.store.get('activeNav', null);
+    if (!s || nav.active || Date.now() - s.t > 12 * 3600e3) return;
+    pending = { dest: s.dest, route: s.route, resume: true };
+    setLine(s.route.geometry.coordinates); placePin(s.dest);
+    $('#pname').textContent = s.dest.name;
+    $('#pstats').textContent = `Resume your trip · ${fmtDist(s.route.distance)} route`;
+    $('#turn').classList.add('hidden'); $('#preview').classList.remove('hidden');
+  });
+
+  // routes for the offline downloader: the pending preview route, else the active one
+  nav.current = () => (pending ? pending.route.geometry.coordinates : nav.active ? coords : null);
+  H.toast = toast;
 
   // used by tests and later steps (e.g. multi-pin planning)
   nav.goTo = (dest) => preview(dest);

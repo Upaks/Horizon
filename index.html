@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Horizon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -22,6 +25,7 @@
     <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".5"/><g id="needle" style="transform-origin:12px 12px"><path d="M12 3 L16.5 14 L12 11.5 L7.5 14 Z" fill="var(--accent)"/></g></svg>
     <span id="cardinal">N</span>
   </div>
+  <div class="chip warnchip hidden" id="offChip" title="No internet connection">Offline</div>
   <div class="chip" id="gpsChip" title="GPS status"><i class="dot" id="gpsDot"></i><span id="gpsText">GPS</span></div>
 </div>
 
@@ -39,7 +43,7 @@
 
 <div class="glass turn hidden" id="preview">
   <div class="tinfo"><b id="pname">Destination</b><span id="pstats"></span>
-    <div class="pbtns"><button class="go sm" id="goBtn">Go</button><button class="ghost" id="cancelBtn">Cancel</button></div>
+    <div class="pbtns"><button class="go sm" id="goBtn">Go</button><button class="ghost" id="saveOfflineBtn">Save offline</button><button class="ghost" id="cancelBtn">Cancel</button></div>
   </div>
 </div>
 
@@ -80,6 +84,16 @@
     <button data-t="dusk">Dusk</button>
   </div>
   <p class="note">Auto uses Midnight after sunset and Paper by day, based on your location.</p>
+  <div class="sec">Offline maps</div>
+  <p class="note" id="offInfo">Checking storage…</p>
+  <div class="seg">
+    <button id="saveView">Save area here</button>
+    <button id="saveRoute">Save route</button>
+  </div>
+  <div class="dlbar hidden" id="dlBar"><i id="dlFill"></i></div>
+  <button class="ghost wide" id="clearMaps">Clear saved maps</button>
+  <button class="ghost wide hidden" id="installBtn">Install app</button>
+  <p class="note">iPhone: tap Share, then Add to Home Screen. Saving a route stores the map along it, with a margin, so it still draws with no signal.</p>
   <div class="sec">About</div>
   <p class="note">Horizon · map data © OpenStreetMap contributors · tiles by OpenFreeMap · rendered with MapLibre.</p>
 </div>
@@ -96,5 +110,6 @@
 <script src="js/app.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/offline.js"></script>
 </body>
 </html>

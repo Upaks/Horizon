@@ -81,6 +81,11 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 .res:active,.res:hover{background:var(--glassb)}
 .res small{display:block;color:var(--muted);font:400 14px var(--body);margin-top:2px}
 .res.msg{color:var(--muted);cursor:default;font-weight:400}
+.pbtns{flex-wrap:wrap}
+.warnchip{color:var(--warn);border-color:var(--warn);font-weight:700}
+.wide{width:100%;margin-top:10px}
+.dlbar{height:8px;border-radius:8px;background:var(--glassb);margin-top:10px;overflow:hidden}
+.dlbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .pin{width:26px;height:26px;border-radius:50%;background:var(--accent);border:4px solid var(--bg);box-shadow:0 0 0 3px var(--accent),0 4px 14px rgba(0,0,0,.4)}
 
 /* ---------- start overlay ---------- */
