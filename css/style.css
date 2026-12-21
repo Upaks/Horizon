@@ -408,10 +408,10 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 }
 @media (max-width:480px),(max-height:430px){
   #turn{cursor:pointer}
-  #turn.fold{left:max(10px,env(safe-area-inset-left));right:auto;top:52px;width:auto;min-width:64px;max-width:none;padding:8px 10px 8px;flex-direction:column;align-items:center;gap:2px;border-radius:22px}
-  #turn.fold .tarr{width:38px;height:38px}
+  #turn.fold{left:max(10px,env(safe-area-inset-left));right:auto;top:60px;width:auto;min-width:54px;max-width:none;padding:6px 8px 6px;flex-direction:column;align-items:center;gap:0;border-radius:18px}
+  #turn.fold .tarr{width:30px;height:30px}
   #turn.fold .tinfo span,#turn.fold .tinfo small,#turn.fold .x{display:none}
-  #turn.fold .tinfo b{font-size:15px;line-height:1.1;text-align:center;white-space:nowrap}
+  #turn.fold .tinfo b{font-size:13px;line-height:1.15;text-align:center;white-space:nowrap}
   #turn.fold.near{animation:turnpulse 1s ease-in-out infinite;border-color:var(--accent)}
   /* open: full card, but never wider than the screen */
   #turn:not(.fold){z-index:12}
