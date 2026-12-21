@@ -1,6 +1,6 @@
 # Horizon
 
-A calm motorcycle dash that runs in the browser. Full-screen map, a huge speed number, voice navigation, hazard warnings, weather, music that follows your speed, and a ride log. It installs to the home screen like an app, works with weak or no signal once your maps are saved, and uses only free, open data. No account, no server, no ads.
+A calm vehicle dash that runs in the browser. Full-screen map, a huge speed number, voice navigation, hazard warnings, weather, music that follows your speed, and a ride log. It installs to the home screen like an app, works with weak or no signal once your maps are saved, and uses only free, open data. No account, no server, no ads.
 
 **Live app: https://horizon-1ea7.onrender.com**
 
@@ -207,7 +207,7 @@ Nothing leaves the phone except requests to the public services, so there is not
 
 - **Fuel range is an estimate.** The app cannot read your real tank. It counts distance since you last tapped "Just filled up". Keep a reserve.
 - **Hazards and limits depend on OpenStreetMap.** They are only as complete as the map data near you.
-- **Do not interact with the phone while riding.** Set up routes and music before you go. The app is built around voice and big buttons for this reason.
+- **Do not interact with the phone while driving.** Set up routes and music before you go. The app is built around voice and big buttons for this reason.
 - Browsers can clear site storage when a phone runs very low on space. Saved maps and rides live there.
 
 ## License
