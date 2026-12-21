@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0B1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Horizon</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-midnight">
+
+<div id="map"></div>
+<div class="glow" id="glow"></div>
+
+<div class="abs clock" id="clock">--:--</div>
+
+<div class="abs chips">
+  <div class="chip" id="compass" title="Heading">
+    <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10.5" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".5"/><g id="needle" style="transform-origin:12px 12px"><path d="M12 3 L16.5 14 L12 11.5 L7.5 14 Z" fill="var(--accent)"/></g></svg>
+    <span id="cardinal">N</span>
+  </div>
+  <div class="chip" id="gpsChip" title="GPS status"><i class="dot" id="gpsDot"></i><span id="gpsText">GPS</span></div>
+</div>
+
+<div class="abs limit" id="limit"><span id="limitText">–</span></div>
+
+<div class="abs speed"><span class="n" id="spd">0</span><span class="u">KM/H</span></div>
+<div class="bar"><i id="barfill"></i></div>
+<div class="abs ease" id="ease"></div>
+
+<div class="controls">
+  <button class="round glass" id="muteBtn" aria-label="Voice on/off">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 9v6h4l5 4V5L8 9H4z"/>
+      <g id="waves"><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></g>
+      <path id="slash" d="M3 3l18 18" style="display:none"/>
+    </svg>
+  </button>
+  <button class="round glass" id="menuBtn" aria-label="Menu">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</div>
+
+<div class="sheet glass hidden" id="sheet">
+  <div class="sheet-head"><b>Menu</b><button id="closeSheet" class="x" aria-label="Close">✕</button></div>
+  <div class="sec">Theme</div>
+  <div class="seg" id="themeSeg">
+    <button data-t="auto">Auto</button>
+    <button data-t="midnight">Midnight</button>
+    <button data-t="paper">Paper</button>
+    <button data-t="dusk">Dusk</button>
+  </div>
+  <p class="note">Auto uses Midnight after sunset and Paper by day, based on your location.</p>
+  <div class="sec">About</div>
+  <p class="note">Horizon · map data © OpenStreetMap contributors · tiles by OpenFreeMap · rendered with MapLibre.</p>
+</div>
+
+<div class="start" id="start">
+  <div class="start-card glass">
+    <h1>Horizon</h1>
+    <p>Allow precise location when asked. Your position stays on this phone.</p>
+    <button id="startBtn" class="go">Start ride</button>
+  </div>
+</div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

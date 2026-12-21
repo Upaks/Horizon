@@ -1,0 +1,22 @@
+# Planning docs and design mockups (not part of the app)
+SPEC.md
+mockups/
+
+# Editor / OS / tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencies and build output (none used yet)
+node_modules/
+dist/
+build/
+
+# Logs, temp files, local secrets
+*.log
+*.tmp
+.env
+.env.*
