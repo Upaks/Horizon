@@ -81,6 +81,10 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 .res:active,.res:hover{background:var(--glassb)}
 .res small{display:block;color:var(--muted);font:400 14px var(--body);margin-top:2px}
 .res.msg{color:var(--muted);cursor:default;font-weight:400}
+.haz{position:absolute;z-index:9;left:50%;top:clamp(10px,2.5vh,18px);transform:translate(-50%,-160%);display:flex;align-items:center;gap:12px;padding:10px 20px;border-radius:22px;border-color:var(--warn);font:700 clamp(16px,4vh,22px) var(--body);transition:transform .35s ease;max-width:46vw;white-space:nowrap}
+.haz.show{transform:translate(-50%,0)}
+.haz svg{width:clamp(22px,5vh,30px);height:clamp(22px,5vh,30px);color:var(--warn);flex:none}
+.haz span{color:var(--muted);font-weight:600}
 .pbtns{flex-wrap:wrap}
 .warnchip{color:var(--warn);border-color:var(--warn);font-weight:700}
 .wide{width:100%;margin-top:10px}

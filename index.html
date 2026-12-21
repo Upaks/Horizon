@@ -29,7 +29,12 @@
   <div class="chip" id="gpsChip" title="GPS status"><i class="dot" id="gpsDot"></i><span id="gpsText">GPS</span></div>
 </div>
 
-<div class="abs limit" id="limit"><span id="limitText">–</span></div>
+<div class="glass haz" id="hazard">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+  <b id="hazText"></b><span id="hazDist"></span>
+</div>
+
+<div class="abs limit" id="limit" title="Speed limit from OpenStreetMap. A dash means no limit is recorded for this road."><span id="limitText">–</span></div>
 
 <div class="abs speed"><span class="n" id="spd">0</span><span class="u">KM/H</span></div>
 <div class="bar"><i id="barfill"></i></div>
@@ -110,6 +115,7 @@
 <script src="js/app.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/hazards.js"></script>
 <script src="js/offline.js"></script>
 </body>
 </html>

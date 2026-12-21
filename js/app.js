@@ -170,6 +170,7 @@
   }
 
   H.util = { toRad, distM, bearing };
+  H.render = render;
 
   function onFix(f) {
     const now = Date.now();

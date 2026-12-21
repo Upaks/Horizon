@@ -96,7 +96,7 @@
 
   let busy = false;
   const bar = $('#dlBar'), fill = $('#dlFill');
-  async function download(tileSet, label) {
+  async function download(tileSet, label, hazardKeys) {
     if (busy) return H.toast('A download is already running');
     if (state.offline) return H.toast('You need a connection to save maps');
     if (tileSet.size > MAX_TILES) return H.toast(`That is ${tileSet.size} tiles, too many for one save (limit ${MAX_TILES}).`, 6000);
@@ -114,6 +114,10 @@
         }
       };
       await Promise.all(Array.from({ length: 6 }, worker));
+      if (hazardKeys && hazardKeys.size && H.hazards) { // speed limits + hazards, paced politely for the free Overpass servers
+        fill.style.width = '0%';
+        await H.hazards.prefetch(hazardKeys, (d, t) => { fill.style.width = (d / t * 100) + '%'; $('#offInfo').textContent = `Saving speed limits and hazards… ${d} / ${t}`; });
+      }
       H.toast(fail ? `Saved ${label} (${fail} tiles failed, try again later)` : `Saved ${label} for offline use`, 5000);
       H.say && H.say('Map saved for offline use.');
     } catch (e) { H.toast('Could not save the map. Check your signal.', 5000); }
@@ -127,14 +131,15 @@
     if (!c || c.length < 2) return H.toast('Plan a route first, then save it');
     let set = pathTiles(c, PLAN);
     if (set.size > MAX_TILES) set = pathTiles(c, PLAN.map((p) => ({ ...p, b: 1 }))); // narrower margin for very long routes
-    return download(set, 'route');
+    return download(set, 'route', H.hazards && H.hazards.cellsForPath(c));
   };
   off.saveArea = (radiusKm = 15) => {
     const lat = state.lat != null ? state.lat : map.getCenter().lat, lon = state.lat != null ? state.lon : map.getCenter().lng;
-    return download(areaTiles(lat, lon, radiusKm * 1000, PLAN), `${radiusKm} km area`);
+    // map tiles for the full radius, but limits/hazards only for the nearest 8 km (that data is much heavier)
+    return download(areaTiles(lat, lon, radiusKm * 1000, PLAN), `${radiusKm} km area`, H.hazards && H.hazards.cellsForArea(lat, lon, Math.min(radiusKm, 8)));
   };
   off.clear = async () => {
-    for (const n of [SAVED, RUNTIME, META]) await caches.delete(n);
+    for (const n of [SAVED, RUNTIME, META, 'hz-data']) await caches.delete(n);
     H.toast('Saved maps cleared'); refreshInfo();
   };
   off.tileCount = (coords) => pathTiles(coords, PLAN).size; // for testing

@@ -181,7 +181,7 @@
     nav.active = true; nav.dest = dest; prepare(route); saveNav(); simAlong = 0; lastReroute = Date.now();
     placePin(dest); showRoute();
     $('#turn').classList.remove('hidden');
-    H.recenter(); guide();
+    H.recenter(); guide(true);
     H.say(`Navigation started. ${stepText(steps[0])} for ${spoken(stepStart[1] != null ? stepStart[1] : route.distance)}.`, { interrupt: true });
   }
   function showRoute() { setLine(coords); }
@@ -221,7 +221,7 @@
     return best;
   }
 
-  function guide() {
+  function guide(quiet = false) {
     if (!nav.active || !coords.length) return;
     const remain = Math.max(0, nav.route.distance - along);
     const last = steps.length - 1;
@@ -237,6 +237,7 @@
 
     const mps = state.speed / 3.6;
     const far = Math.min(1500, Math.max(300, mps * 35)), near = Math.min(300, Math.max(70, mps * 9));
+    if (quiet) return; // first call at the start of a trip: the "Navigation started" message covers it
     if (distTo <= near) {
       if (!said.has(j + 'n')) { said.add(j + 'n'); said.add(j + 'f'); H.say(txt + '.', { interrupt: true }); H.beep(1000, 90); }
     } else if (distTo <= far && !said.has(j + 'f')) {
@@ -293,7 +294,14 @@
   });
 
   // routes for the offline downloader: the pending preview route, else the active one
-  nav.current = () => (pending ? pending.route.geometry.coordinates : nav.active ? coords : null);
+  // route points roughly every km, up to `meters` ahead (so hazard data can be loaded in advance)
+  nav.ahead = (meters) => {
+    if (!nav.active || !coords.length) return [];
+    const end = (along + meters) / scale, out = []; let last = -1e9;
+    for (let i = idx; i < coords.length && cum[i] <= end; i++) if (cum[i] - last >= 1000) { out.push(coords[i]); last = cum[i]; }
+    return out;
+  };
+  nav.current = () =>(pending ? pending.route.geometry.coordinates : nav.active ? coords : null);
   H.toast = toast;
 
   // used by tests and later steps (e.g. multi-pin planning)
