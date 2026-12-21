@@ -72,7 +72,12 @@
   }
 
   /* ---------- map ---------- */
-  const startCenter = state.sim ? [151.2093, -33.8688] : [134, -25];
+  // simulation start: ?sim=1&at=lat,lon  (defaults to Imus, Cavite, Philippines)
+  const simAt = (() => {
+    const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(q.get('at') || '');
+    return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? { lat: +m[1], lon: +m[2] } : { lat: 14.4297, lon: 120.9367 };
+  })();
+  const startCenter = state.sim ? [simAt.lon, simAt.lat] : [134, -25];
   const map = new maplibregl.Map({
     container: 'map',
     style: H.styleUrl,
@@ -281,7 +286,7 @@
 
   /* ---------- dev simulation ---------- */
   function runSim() {
-    let lat = -33.8688, lon = 151.2093, hdg = 40, t = 0;
+    let lat = simAt.lat, lon = simAt.lon, hdg = 40, t = 0;
     const fixed = q.get('speed') != null ? Number(q.get('speed')) : null;
     const step = () => {
       t++;
