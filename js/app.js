@@ -264,6 +264,11 @@
   $('#muteBtn').onclick = () => setMuted(!state.muted);
   $('#menuBtn').onclick = () => $('#sheet').classList.toggle('hidden');
   $('#closeSheet').onclick = () => $('#sheet').classList.add('hidden');
+  // tap anywhere outside the menu (the map, for example) to close it; Esc works too
+  document.addEventListener('pointerdown', (e) => {
+    if (!$('#sheet').classList.contains('hidden') && !e.target.closest('#sheet, #menuBtn')) $('#sheet').classList.add('hidden');
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sheet').classList.add('hidden'); });
   $('#themeSeg').onclick = (e) => {
     const t = e.target.dataset && e.target.dataset.t; if (!t) return;
     state.themePref = t; store.set('theme', t); applyTheme();

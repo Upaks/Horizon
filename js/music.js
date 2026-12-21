@@ -147,12 +147,39 @@
     if (cand !== candBand) { candBand = cand; candSince = now; return; } // a different target restarts the 10 s hold
     if (now - candSince >= HOLD_MS) { candSince = 0; candBand = null; switchBand(cand); }
   });
+  // how to react when the speed band changes (chosen in the menu):
+  //   now    = crossfade straight away, even mid-song
+  //   smart  = let the song end, unless more than SMART_WAIT seconds are left
+  //   finish = always let the song end; the next song then comes from the new band
+  const SMART_WAIT = 60;
+  let switchMode = H.store.get('musicSwitch', 'smart');
+  if (!['now', 'smart', 'finish'].includes(switchMode)) switchMode = 'smart';
   function switchBand(b) {
     bandNow = b; bag = []; renderStrip();
     if (!auto || !playing()) return;
-    const ok = current && (current.band === b || current.band === 'any');
-    if (!ok || (current && !pool(b).some((t) => t.id === current.id))) advance(BAND_FADE);
+    if (current && pool(b).some((t) => t.id === current.id)) return;   // this song suits the new speed too
+    if (switchMode === 'finish') return;                                // next pick comes from the new band when it ends
+    if (switchMode === 'smart') {
+      const el = decks[active].el, left = el.duration && isFinite(el.duration) ? el.duration - el.currentTime : 0;
+      if (left <= SMART_WAIT) return;                                   // nearly over: just wait
+    }
+    advance(BAND_FADE);
   }
+
+  const SWITCH_NOTE = {
+    now: 'The music crossfades to the new speed\'s playlist as soon as your speed settles, even in the middle of a song.',
+    smart: 'Waits for the song to end. If more than a minute is left, it crossfades instead so the music still matches your speed.',
+    finish: 'Always lets the current song finish, then picks the next one from the new speed\'s playlist.',
+  };
+  function renderSwitch() {
+    document.querySelectorAll('#mSwitchSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === switchMode));
+    $('#mSwitchNote').textContent = SWITCH_NOTE[switchMode];
+  }
+  $('#mSwitchSeg').onclick = (e) => {
+    const m = e.target.dataset && e.target.dataset.m; if (!m) return;
+    switchMode = m; H.store.set('musicSwitch', m); renderSwitch();
+  };
+  renderSwitch();
 
   /* ---------- adding songs ---------- */
   const AUDIO_EXT = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|webm|weba)$/i;
@@ -247,6 +274,11 @@
   $('#mini').addEventListener('click', (e) => { if (e.target.closest('#miniPlay,#miniPrev,#miniNext')) return; openSheet(); });
   $('#mClose').onclick = closeSheet;
   $('#menuBtn').addEventListener('click', closeSheet);
+  // tap anywhere outside the player (the map, for example) to close it; Esc works too
+  document.addEventListener('pointerdown', (e) => {
+    if (sheet.classList.contains('open') && !e.target.closest('#msheet, #mini, #toast')) closeSheet();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
   $('#miniPlay').onclick = togglePlay; $('#mPlay').onclick = togglePlay;
   $('#miniNext').onclick = () => lib.length && advance(1); $('#mNext').onclick = () => lib.length && advance(1);
   $('#miniPrev').onclick = prev; $('#mPrev').onclick = prev;
@@ -261,5 +293,5 @@
   H.on('start', () => { init(); });
 
   reload();
-  H.music = { reload, tracks: () => lib, band: () => bandNow, current: () => current && current.title, playing, play: togglePlay, next: () => advance(1), select: (b) => { selTab = b; renderAll(); } };
+  H.music = { reload, mode: () => switchMode, left: () => { const el = decks[active] && decks[active].el; return el && el.duration ? Math.round(el.duration - el.currentTime) : null; }, tracks: () => lib, band: () => bandNow, current: () => current && current.title, playing, play: togglePlay, next: () => advance(1), select: (b) => { selTab = b; renderAll(); } };
 })();

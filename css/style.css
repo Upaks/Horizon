@@ -56,6 +56,8 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg button{padding:16px 8px;border-radius:16px;border:1px solid var(--glassb);background:transparent;color:var(--text);font:600 17px var(--body);cursor:pointer}
 .seg button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.seg.three{grid-template-columns:repeat(3,1fr);gap:8px}
+.seg.three button{padding:14px 4px;font-size:15px}
 .note{color:var(--muted);font:400 14px/1.45 var(--body);margin-top:10px}
 
 /* ---------- navigation: turn card, preview, search ---------- */
