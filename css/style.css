@@ -182,6 +182,31 @@ body[data-alert="danger"] .ease{color:var(--danger)}
 .dlbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .pin{width:26px;height:26px;border-radius:50%;background:var(--accent);border:4px solid var(--bg);box-shadow:0 0 0 3px var(--accent),0 4px 14px rgba(0,0,0,.4)}
 
+/* ---------- ride log, recap, fuel ---------- */
+.ov{position:absolute;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:12px}
+.ovcard{width:min(560px,96vw);max-height:94%;overflow:auto;border-radius:26px;padding:18px 22px}
+.ovhead{display:flex;justify-content:space-between;align-items:center;font:600 22px var(--body);margin-bottom:10px}
+.rmap{border-radius:18px;background:var(--glassb);padding:6px;margin-bottom:12px}
+.rmap svg{display:block;width:100%;height:clamp(110px,28vh,190px)}
+.rnone{color:var(--muted);text-align:center;padding:40px 0;font:400 15px var(--body)}
+.rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rcell{border:1px solid var(--glassb);border-radius:14px;padding:10px 8px;text-align:center}
+.rcell small{display:block;color:var(--muted);font:600 11px var(--body);letter-spacing:.8px;text-transform:uppercase}
+.rcell b{display:block;font:700 clamp(15px,3.6vh,20px) var(--body);margin-top:3px}
+.rlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--glassb);border-radius:14px;background:transparent;color:var(--text);cursor:pointer;text-align:left;font:600 16px var(--body)}
+.rrow small{display:block;color:var(--muted);font:400 13px var(--body);margin-top:2px}
+.rrow em{font:700 17px var(--body);color:var(--accent);font-style:normal;white-space:nowrap}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
+.frow label{font:500 16px var(--body)}
+.frow input,.frow select{width:140px;padding:11px 12px;border-radius:12px;border:1px solid var(--glassb);background:rgba(127,127,127,.12);color:var(--text);font:600 17px var(--body);outline:none;user-select:text;-webkit-user-select:text}
+.frow select option{color:#111}
+.frow input:focus,.frow select:focus{border-color:var(--accent)}
+.fbar{height:10px;border-radius:10px;background:var(--glassb);overflow:hidden;margin:12px 0}
+.fbar i{display:block;height:100%;background:var(--accent)}
+.ghost:disabled,.go:disabled,.seg button:disabled{opacity:.4;cursor:default}
+@media (max-width:480px){.rstats{grid-template-columns:repeat(2,1fr)}}
+
 /* ---------- start overlay ---------- */
 .start{position:absolute;z-index:30;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
 .start-card{padding:28px 34px;border-radius:28px;text-align:center;max-width:420px}

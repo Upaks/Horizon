@@ -3,7 +3,7 @@
    - Map style + TileJSON: network first with a short timeout, so weak signal falls back to the cache fast.
    - Map tiles, fonts, sprites: cache first (they never change at the same URL).
    Bump SHELL when you add or rename app files. */
-const SHELL = 'hz-shell-v4';
+const SHELL = 'hz-shell-v5';
 const META = 'hz-meta';        // style + tilejson, never trimmed
 const RUNTIME = 'hz-runtime';  // tiles you simply rode or looked at, trimmed to the newest MAX_RUNTIME
 const SAVED = 'hz-saved';      // areas the rider saved on purpose, never trimmed
@@ -11,7 +11,7 @@ const MAX_RUNTIME = 2500;
 
 const SHELL_FILES = [
   './', 'index.html', 'css/style.css',
-  'js/app.js', 'js/voice.js', 'js/nav.js', 'js/hazards.js', 'js/weather.js', 'js/music.js', 'js/offline.js',
+  'js/app.js', 'js/voice.js', 'js/nav.js', 'js/hazards.js', 'js/weather.js', 'js/music.js', 'js/rides.js', 'js/offline.js',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

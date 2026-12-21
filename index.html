@@ -27,6 +27,7 @@
   </div>
   <div class="chip hidden" id="wxChip" role="button" title="Weather"></div>
   <div class="chip hidden" id="radarChip" title="Rain radar time"></div>
+  <div class="chip hidden" id="fuelChip" role="button"></div>
   <div class="chip warnchip hidden" id="offChip" title="No internet connection">Offline</div>
   <div class="chip" id="gpsChip" title="GPS status"><i class="dot" id="gpsDot"></i><span id="gpsText">GPS</span></div>
 </div>
@@ -148,6 +149,15 @@
   <div class="sec">Trip</div>
   <p class="note" id="tripInfo"></p>
   <button class="ghost wide" id="resetTrip">Reset trip</button>
+  <div class="sec">Rides</div>
+  <p class="note" id="rideInfo"></p>
+  <div class="seg">
+    <button id="ridesBtn">Ride log</button>
+    <button id="endRideBtn">End ride</button>
+  </div>
+  <div class="sec">Fuel</div>
+  <p class="note" id="fuelInfo"></p>
+  <button class="ghost wide" id="fuelBtn">Fuel and range</button>
   <div class="sec">Offline maps</div>
   <p class="note" id="offInfo">Checking storage…</p>
   <div class="seg">
@@ -179,6 +189,8 @@
   <div class="pw-foot"><span id="pwStamp"></span><span>Tap anywhere to return to the map</span></div>
 </div>
 
+<div class="ov hidden" id="ov"><div class="glass ovcard" id="ovcard"></div></div>
+
 <div class="start" id="start">
   <div class="start-card glass">
     <h1>Horizon</h1>
@@ -194,6 +206,7 @@
 <script src="js/hazards.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/music.js"></script>
+<script src="js/rides.js"></script>
 <script src="js/offline.js"></script>
 </body>
 </html>

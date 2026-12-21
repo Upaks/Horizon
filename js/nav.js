@@ -190,6 +190,7 @@
     H.store.set('activeNav', null);
     $('#turn').classList.add('hidden'); setLine(null); clearPin();
     if (msg) H.say(msg, { interrupt: true });
+    H.emit('navend', msg || '');
   }
   $('#endNav').onclick = () => stopNav('Navigation ended.');
 
