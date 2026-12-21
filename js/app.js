@@ -110,11 +110,13 @@
   });
 
   function recolorMap() { recolorBase(); H.emit('recolor'); }
-  function recolorBase() {
-    if (!mapReady) return;
+  H.recolorBase = recolorBase;
+  // m = which map to recolor (the ride-screen map by default; the ride recap passes its own)
+  function recolorBase(m = map) {
+    if (m === map && !mapReady) return;
     const P = PALETTE[activeTheme];
-    const set = (id, prop, val) => { try { map.setPaintProperty(id, prop, val); } catch {} };
-    for (const l of map.getStyle().layers) {
+    const set = (id, prop, val) => { try { m.setPaintProperty(id, prop, val); } catch {} };
+    for (const l of m.getStyle().layers) {
       const id = l.id.toLowerCase();
       if (id.startsWith('route-')) continue; // our own navigation layers
       if (l.type === 'background') set(l.id, 'background-color', P.land);

@@ -1,12 +1,15 @@
-/* Horizon: ride log, recap and fuel reminder (step 7)
-   Everything is saved on this phone (localStorage). No account, no server, works with no signal.
+/* Horizon: ride log, recap and fuel reminder (step 7 + 7.5)
+   Everything is saved on this phone. No account, no server, works with no signal.
    - A ride starts by itself when you start moving and ends after 5 minutes stopped, on arrival, or with "End ride".
+   - Each ride keeps a point about every 30 m: position, seconds since the start, and speed (stride 4).
+     Rides saved before this update have position only (stride 2) and show as a single-colour line.
+   - Finished rides live in IndexedDB (roomy); the ride in progress is kept in localStorage so a reload cannot lose it.
    - Fuel range is an ESTIMATE from distance ridden since your last fill-up. The app cannot read your real tank. */
 (() => {
   'use strict';
   const H = window.Horizon, { state, $, store } = H;
   const { distM } = H.util;
-  const MAX_RIDES = 60, MIN_KM = 0.3, IDLE_END = 5 * 60e3, POINT_GAP_M = 30;
+  const MAX_RIDES = 60, MIN_KM = 0.3, IDLE_END = 5 * 60e3, POINT_GAP_M = 30, SAVE_PTS = 1500, LIVE_MAX = 2000;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = (n) => String(n).padStart(2, '0');
@@ -15,25 +18,40 @@
   const dur = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} h ${pad(m)} min` : `${Math.max(1, m)} min`; };
   const km1 = (v) => (v >= 100 ? Math.round(v) : v.toFixed(1)) + ' km';
   const avgOf = (r) => (r.mov > 30 ? r.km / (r.mov / 3600) : 0);
+  const strideOf = (r) => r.s || 2;
 
-  /* ================= ride log ================= */
-  let rides = store.get('rides', []);
-  let ride = store.get('rideLive', null);   // the ride in progress: { t0, tl, km, mov, top, pts: [lat, lon, ...] }
+  /* ================= storage (IndexedDB for finished rides) ================= */
+  let rides = [], loaded = false;
+  const DB = new Promise((res, rej) => {
+    try {
+      const q = indexedDB.open('horizon-rides', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('rides', { keyPath: 'id' });
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    } catch (e) { rej(e); }
+  });
+  const dbDo = (mode, fn) => DB.then((db) => new Promise((res, rej) => {
+    const t = db.transaction('rides', mode), out = fn(t.objectStore('rides'));
+    t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error);
+  }));
+  const dbPut = (r) => dbDo('readwrite', (s) => s.put(r)).catch(() => {});
+  const dbDel = (id) => dbDo('readwrite', (s) => s.delete(id)).catch(() => {});
+
+  let ride = store.get('rideLive', null);   // the ride in progress: { t0, tl, km, mov, top, s: 4, pts: [lat, lon, sec, kmh, ...] }
   let prev = null, idleSince = null;
 
-  const thin = (pts, max) => {
-    const n = pts.length / 2; if (n <= max) return pts;
-    const step = n / max, out = [];
-    for (let i = 0; i < max; i++) { const k = Math.floor(i * step) * 2; out.push(pts[k], pts[k + 1]); }
-    out.push(pts[pts.length - 2], pts[pts.length - 1]);
+  const thin = (pts, max, S) => {
+    const n = pts.length / S; if (n <= max) return pts;
+    const step = (n - 1) / (max - 1), out = [];
+    for (let i = 0; i < max; i++) { const k = Math.round(i * step) * S; for (let j = 0; j < S; j++) out.push(pts[k + j]); }
     return out;
   };
 
   function finalize(rd) {
     if (!rd || rd.km < MIN_KM) return null;
-    const done = { id: rd.t0, t0: rd.t0, t1: rd.tl, km: +rd.km.toFixed(2), mov: Math.round(rd.mov), top: Math.round(rd.top), pts: thin(rd.pts, 300) };
-    rides = [done, ...rides.filter((r) => r.id !== done.id)].slice(0, MAX_RIDES);
-    store.set('rides', rides);
+    const done = { id: rd.t0, t0: rd.t0, t1: rd.tl, km: +rd.km.toFixed(2), mov: Math.round(rd.mov), top: Math.round(rd.top), s: 4, pts: thin(rd.pts, SAVE_PTS, 4) };
+    rides = [done, ...rides.filter((r) => r.id !== done.id)];
+    dbPut(done);
+    while (rides.length > MAX_RIDES) { const old = rides.pop(); dbDel(old.id); }
     return done;
   }
 
@@ -45,12 +63,30 @@
     if (done && showRecap) { H.toast && H.toast('Ride saved', 2500); openView('recap', done.id); }
   }
 
-  // a ride that was running when the app closed: keep it if it is recent, otherwise save it quietly
-  if (ride) { if (Date.now() - ride.tl > 30 * 60e3) { finalize(ride); ride = null; store.set('rideLive', null); } }
+  // open the saved rides, bring over any from the first version (localStorage, position only), resume a recent live ride
+  async function load() {
+    try {
+      const all = await dbDo('readonly', (s) => s.getAll());
+      rides = (all || []).sort((a, b) => b.t0 - a.t0);
+      const old = store.get('rides', null);
+      if (Array.isArray(old) && old.length) {
+        for (const r of old) if (r && r.pts && !rides.some((x) => x.id === r.id)) { rides.push(r); await dbPut(r); }
+        rides.sort((a, b) => b.t0 - a.t0);
+        try { localStorage.removeItem('horizon.rides'); } catch {}
+      }
+    } catch (e) { rides = []; }
+    if (ride) {
+      if (!ride.s) ride = null; // a live ride from the first version cannot continue
+      else if (Date.now() - ride.tl > 30 * 60e3) { finalize(ride); ride = null; store.set('rideLive', null); }
+    }
+    loaded = true; renderMenu();
+  }
 
   function track() {
+    if (!loaded) return;
     const now = Date.now(), cur = { lat: state.lat, lon: state.lon, t: now };
-    if (state.speed >= 8 && !ride) ride = { t0: now, tl: now, km: 0, mov: 0, top: 0, pts: [+cur.lat.toFixed(5), +cur.lon.toFixed(5)] };
+    const point = () => [+cur.lat.toFixed(5), +cur.lon.toFixed(5), Math.round((now - ride.t0) / 1000), Math.round(state.speed)];
+    if (state.speed >= 8 && !ride) { ride = { t0: now, tl: now, km: 0, mov: 0, top: 0, s: 4, pts: [] }; ride.pts.push(...point()); }
     if (ride) {
       if (state.speed >= 5 && prev) {
         const d = distM(prev, cur);
@@ -59,9 +95,9 @@
       }
       if (state.speed > ride.top) ride.top = state.speed;
       const n = ride.pts.length;
-      if (distM({ lat: ride.pts[n - 2], lon: ride.pts[n - 1] }, cur) >= POINT_GAP_M) {
-        ride.pts.push(+cur.lat.toFixed(5), +cur.lon.toFixed(5));
-        if (ride.pts.length > 4000) ride.pts = thin(ride.pts, 1500);
+      if (!n || distM({ lat: ride.pts[n - 4], lon: ride.pts[n - 3] }, cur) >= POINT_GAP_M) {
+        ride.pts.push(...point());
+        if (ride.pts.length > LIVE_MAX * 4) ride.pts = thin(ride.pts, LIVE_MAX / 2, 4);
       }
       ride.tl = now;
       if (state.speed < 2) { idleSince = idleSince || now; if (now - idleSince > IDLE_END) endRide(true); }
@@ -116,39 +152,84 @@
     c.title = 'Estimated range left. Tap for fuel settings.';
   }
 
-  /* ================= panel (recap, list, fuel) ================= */
+  /* ================= recap: real street map (falls back to a drawn line with no map) ================= */
   const ov = $('#ov'), card = $('#ovcard');
-  let view = null;
+  let view = null, rmap = null, colorsOn = store.get('rideColors', true);
 
-  function routeSvg(pts) {
-    const n = pts.length / 2;
+  function routeSvg(pts, S) {
+    const n = pts.length / S;
     if (n < 2) return '<div class="rnone">No route recorded</div>';
     let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
-    for (let i = 0; i < pts.length; i += 2) { la0 = Math.min(la0, pts[i]); la1 = Math.max(la1, pts[i]); lo0 = Math.min(lo0, pts[i + 1]); lo1 = Math.max(lo1, pts[i + 1]); }
+    for (let i = 0; i < pts.length; i += S) { la0 = Math.min(la0, pts[i]); la1 = Math.max(la1, pts[i]); lo0 = Math.min(lo0, pts[i + 1]); lo1 = Math.max(lo1, pts[i + 1]); }
     const W = 320, Hh = 190, P = 18, kx = Math.cos(((la0 + la1) / 2) * Math.PI / 180);
     const w = Math.max((lo1 - lo0) * kx, 1e-5), h = Math.max(la1 - la0, 1e-5), s = Math.min((W - 2 * P) / w, (Hh - 2 * P) / h);
     const ox = (W - w * s) / 2, oy = (Hh - h * s) / 2;
     const pt = (i) => [(ox + (pts[i + 1] - lo0) * kx * s).toFixed(1), (Hh - oy - (pts[i] - la0) * s).toFixed(1)];
-    const line = []; for (let i = 0; i < pts.length; i += 2) line.push(pt(i).join(','));
-    const a = pt(0), b = pt(pts.length - 2);
+    const line = []; for (let i = 0; i < pts.length; i += S) line.push(pt(i).join(','));
+    const a = pt(0), b = pt(pts.length - S);
     return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Route you rode"><polyline points="${line.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${a[0]}" cy="${a[1]}" r="6" fill="var(--bg)" stroke="var(--muted)" stroke-width="3"/><circle cx="${b[0]}" cy="${b[1]}" r="7" fill="var(--accent)" stroke="var(--bg)" stroke-width="3"/></svg>`;
   }
 
+  function destroyMap() { if (rmap) { try { rmap.remove(); } catch {} rmap = null; } }
+
+  function mountMap(r) {
+    const box = $('#rmapbox'); if (!box) return;
+    const S = strideOf(r), n = r.pts.length / S, hasV = S >= 4;
+    if (n < 2 || typeof maplibregl === 'undefined') { box.innerHTML = routeSvg(r.pts, S); return; }
+    const cs = getComputedStyle(document.body), col = (v, d) => cs.getPropertyValue(v).trim() || d;
+    const accent = col('--accent', '#2DD4BF'), warn = col('--warn', '#F59E0B'), danger = col('--danger', '#F43F5E'), bg = col('--bg', '#0B1220');
+    const feats = [], bounds = new maplibregl.LngLatBounds();
+    for (let i = 0; i < n; i++) {
+      const c = [r.pts[i * S + 1], r.pts[i * S]]; bounds.extend(c);
+      if (i) feats.push({ type: 'Feature', properties: { v: hasV ? (r.pts[(i - 1) * S + 3] + r.pts[i * S + 3]) / 2 : 0 }, geometry: { type: 'LineString', coordinates: [[r.pts[(i - 1) * S + 1], r.pts[(i - 1) * S]], c] } });
+    }
+    const paintColor = () => (hasV && colorsOn ? ['interpolate', ['linear'], ['get', 'v'], 0, accent, 45, warn, 90, danger] : accent);
+    let ok = false, m;
+    try { m = new maplibregl.Map({ container: box, style: H.styleUrl, bounds, fitBoundsOptions: { padding: 36, maxZoom: 17 }, attributionControl: { compact: true }, fadeDuration: 0, maxPitch: 70 }); }
+    catch (e) { box.innerHTML = routeSvg(r.pts, S); return; }
+    rmap = m;
+    m.on('style.load', () => {
+      ok = true;
+      H.recolorBase && H.recolorBase(m);
+      m.addSource('ride', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
+      m.addLayer({ id: 'rr-casing', type: 'line', source: 'ride', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': bg, 'line-width': 9, 'line-opacity': 0.9 } });
+      m.addLayer({ id: 'rr-line', type: 'line', source: 'ride', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': paintColor(), 'line-width': 5 } });
+      const pin = (c, cls) => new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'rpin ' + cls }) }).setLngLat(c).addTo(m);
+      pin([r.pts[1], r.pts[0]], 's'); pin([r.pts[(n - 1) * S + 1], r.pts[(n - 1) * S]], 'e');
+      m.__setColors = () => { try { m.setPaintProperty('rr-line', 'line-color', paintColor()); } catch {} };
+    });
+    // no style and no tiles (offline, never cached): fall back to the drawn line
+    setTimeout(() => { if (!ok && rmap === m) { destroyMap(); box.innerHTML = routeSvg(r.pts, S); } }, 7000);
+  }
+
+  function setColors(on) {
+    colorsOn = on; store.set('rideColors', on);
+    if (rmap && rmap.__setColors) rmap.__setColors();
+    const b = $('#colorsBtn'), lg = $('#rlegend'); if (b) b.textContent = 'Speed colours: ' + (on ? 'On' : 'Off');
+    if (lg) lg.classList.toggle('hidden', !on);
+  }
+
+  /* ================= panel (recap, list, fuel) ================= */
   function cell(label, value) { return `<div class="rcell"><small>${label}</small><b>${value}</b></div>`; }
 
   function recapHtml(r) {
+    const hasV = strideOf(r) >= 4;
     return `<div class="ovhead"><b>Ride recap</b><button class="x" data-act="close" aria-label="Close">✕</button></div>
-      <div class="rmap">${routeSvg(r.pts)}</div>
+      <div class="rmapbox" id="rmapbox"></div>
+      ${hasV ? `<div class="rlegend${colorsOn ? '' : ' hidden'}" id="rlegend"><span>Slow</span><i></i><span>Fast</span></div>` : '<p class="note">This ride was saved before speed colours existed, so it shows as one colour.</p>'}
       <div class="rstats">${cell('Distance', km1(r.km))}${cell('Moving time', dur(r.mov))}${cell('Average', Math.round(avgOf(r)) + ' km/h')}${cell('Top speed', r.top + ' km/h')}</div>
       <p class="note">${esc(dayText(r.t0))} · ${hm(r.t0)} to ${hm(r.t1)}</p>
-      <div class="pbtns"><button class="go sm" data-act="close">Done</button><button class="ghost" data-act="list">All rides</button><button class="ghost" data-act="del" data-id="${r.id}">Delete</button></div>`;
+      <div class="pbtns"><button class="go sm" data-act="close">Done</button><button class="ghost" data-act="list">All rides</button>${hasV ? `<button class="ghost" id="colorsBtn" data-act="colors">Speed colours: ${colorsOn ? 'On' : 'Off'}</button>` : ''}<button class="ghost" data-act="del" data-id="${r.id}">Delete</button></div>`;
   }
+
+  const mb = (bytes) => (bytes / 1048576 < 0.1 ? '< 0.1' : (bytes / 1048576).toFixed(1)) + ' MB';
+  const sizeOf = () => rides.reduce((a, r) => a + r.pts.length * 8 + 120, 0);
 
   function listHtml() {
     const total = rides.reduce((a, r) => a + r.km, 0);
     const rows = rides.map((r) => `<button class="rrow" data-act="open" data-id="${r.id}"><span><b>${esc(dayText(r.t0))}</b><small>${hm(r.t0)} · ${dur(r.mov)} · top ${r.top} km/h</small></span><em>${km1(r.km)}</em></button>`).join('');
     return `<div class="ovhead"><b>Ride log</b><button class="x" data-act="close" aria-label="Close">✕</button></div>
-      <p class="note">${rides.length ? `${rides.length} ride${rides.length > 1 ? 's' : ''} · ${km1(total)} in total · saved on this phone` : 'No rides yet. A ride is saved automatically when you start moving and then stop.'}</p>
+      <p class="note">${rides.length ? `${rides.length} ride${rides.length > 1 ? 's' : ''} · ${km1(total)} in total · about ${mb(sizeOf())} on this phone (keeps your latest ${MAX_RIDES})` : 'No rides yet. A ride is saved automatically when you start moving and then stop.'}</p>
       <div class="rlist">${rows}</div>`;
   }
 
@@ -166,11 +247,15 @@
   }
 
   function openView(v, id) {
+    destroyMap();
     view = { v, id };
-    card.innerHTML = v === 'recap' ? recapHtml(rides.find((r) => r.id === id) || rides[0]) : v === 'fuel' ? fuelHtml() : listHtml();
+    const r = v === 'recap' ? (rides.find((x) => x.id === id) || rides[0]) : null;
+    if (v === 'recap' && !r) v = 'list';
+    card.innerHTML = v === 'recap' ? recapHtml(r) : v === 'fuel' ? fuelHtml() : listHtml();
     ov.classList.remove('hidden'); $('#sheet').classList.add('hidden');
+    if (v === 'recap') mountMap(r);
   }
-  function closeView() { ov.classList.add('hidden'); view = null; }
+  function closeView() { destroyMap(); ov.classList.add('hidden'); view = null; }
 
   ov.addEventListener('pointerdown', (e) => { if (e.target === ov) closeView(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view) closeView(); });
@@ -180,7 +265,8 @@
     if (act === 'close') closeView();
     else if (act === 'list') openView('list');
     else if (act === 'open') openView('recap', id);
-    else if (act === 'del') { rides = rides.filter((r) => r.id !== id); store.set('rides', rides); openView('list'); renderMenu(); }
+    else if (act === 'colors') setColors(!colorsOn);
+    else if (act === 'del') { rides = rides.filter((r) => r.id !== id); dbDel(id); openView('list'); renderMenu(); }
     else if (act === 'filled') { fuel.used = 0; fuel.fired = []; saveFuel(); renderChip(); renderMenu(); H.toast && H.toast('Fuel range reset. Full tank.', 2500); openView('fuel'); }
     else if (act === 'gofuel') { const n = nearestText(); if (n && H.nav) { closeView(); H.nav.goTo({ lat: n.f.lat, lon: n.f.lon, name: n.f.name || 'Fuel station' }); } }
   });
@@ -212,7 +298,7 @@
   H.on('fix', () => { if (state.lat == null) return; track(); fuelFix(); });
   H.on('navend', (msg) => { if (msg && /arrived/i.test(msg)) setTimeout(() => endRide(true), 15000); });
   setInterval(() => { renderChip(); if (!$('#sheet').classList.contains('hidden')) renderMenu(); }, 5000);
-  renderChip(); renderMenu();
+  renderChip(); renderMenu(); load();
 
-  H.rides = { list: () => rides, current: () => ride, end: endRide, open: openView, fuel: () => fuel };
+  H.rides = { map: () => rmap, list: () => rides, current: () => ride, end: endRide, open: openView, fuel: () => fuel, ready: () => loaded };
 })();
