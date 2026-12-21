@@ -18,17 +18,27 @@
     lastFix: 0, prev: null, zoom: 16.5,
     themePref: q.get('theme') || store.get('theme', 'auto'),
     muted: store.get('muted', false),
-    sim: q.has('sim'),
+    sim: q.has('sim'), follow: true, alert: 'none',
+  };
+
+  // tiny shared API so other files (voice.js, nav.js, later steps) can plug in
+  const handlers = {};
+  const H = window.Horizon = {
+    state, $, store,
+    on: (e, f) => (handlers[e] = handlers[e] || []).push(f),
+    emit: (e, d) => (handlers[e] || []).forEach((f) => { try { f(d); } catch (err) { console.error(err); } }),
+    log: () => {},
   };
 
   /* ---------- themes: CSS class + map palette ---------- */
   const PALETTE = {
-    midnight: { bg: '#0B1220', land: '#101a2e', park: '#112338', water: '#0a1f33', build: '#16223a', road: '#22304f', major: '#2f4470', casing: '#0d1627', label: '#7f93b5', halo: '#0B1220' },
-    dusk:     { bg: '#1C1713', land: '#241d17', park: '#2a2118', water: '#1a1a1c', build: '#2d241c', road: '#42362a', major: '#5e4a33', casing: '#1a1511', label: '#b09a7c', halo: '#1C1713' },
-    paper:    { bg: '#ebe6da', land: '#ebe6da', park: '#dfe5d0', water: '#c9dbe3', build: '#ddd6c6', road: '#fffdf7', major: '#ffffff', casing: '#d8d1c0', label: '#6b756f', halo: '#f4f1ea' },
+    midnight: { bg: '#0B1220', land: '#101a2e', park: '#112338', water: '#0a1f33', build: '#16223a', road: '#22304f', major: '#2f4470', casing: '#0d1627', label: '#7f93b5', halo: '#0B1220', route: '#2DD4BF' },
+    dusk:     { bg: '#1C1713', land: '#241d17', park: '#2a2118', water: '#1a1a1c', build: '#2d241c', road: '#42362a', major: '#5e4a33', casing: '#1a1511', label: '#b09a7c', halo: '#1C1713', route: '#F5B544' },
+    paper:    { bg: '#ebe6da', land: '#ebe6da', park: '#dfe5d0', water: '#c9dbe3', build: '#ddd6c6', road: '#fffdf7', major: '#ffffff', casing: '#d8d1c0', label: '#6b756f', halo: '#f4f1ea', route: '#2F6F4F' },
   };
   const THEME_COLOR = { midnight: '#0B1220', dusk: '#1C1713', paper: '#F4F1EA' };
   let activeTheme = 'midnight';
+  H.palette = () => PALETTE[activeTheme];
 
   function isNight(date, lat, lon) {
     if (lat == null) { const h = date.getHours(); return h < 6 || h >= 19; }
@@ -69,11 +79,13 @@
     attributionControl: { compact: true },
     fadeDuration: 0, maxPitch: 70,
   });
+  H.map = map;
   if (q.has('debug')) {
     const box = document.createElement('pre');
     box.id = 'dbg'; box.style.cssText = 'position:absolute;z-index:99;left:8px;top:60px;max-width:70vw;font:12px monospace;color:#f66;white-space:pre-wrap';
     document.body.appendChild(box);
     const log = (m) => { box.textContent += m + '\n'; };
+    H.log = log;
     window.__map = map;
     setInterval(() => { box.dataset.s = JSON.stringify({ c: map.getCenter(), z: map.getZoom(), p: map.getPitch(), b: map.getBearing(), pad: map.getPadding(), loaded: map.loaded(), tiles: map.areTilesLoaded() }); }, 1000);
     map.on('error', (e) => log('map error: ' + (e.error && e.error.message || e.message || e)));
@@ -82,14 +94,16 @@
   }
   let mapReady = false;
   // recolor as soon as the style is parsed, before tiles draw, so the default light map never flashes
-  map.on('style.load', () => { mapReady = true; recolorMap(); });
+  map.on('style.load', () => { mapReady = true; H.emit('style'); recolorMap(); });
 
-  function recolorMap() {
+  function recolorMap() { recolorBase(); H.emit('recolor'); }
+  function recolorBase() {
     if (!mapReady) return;
     const P = PALETTE[activeTheme];
     const set = (id, prop, val) => { try { map.setPaintProperty(id, prop, val); } catch {} };
     for (const l of map.getStyle().layers) {
       const id = l.id.toLowerCase();
+      if (id.startsWith('route-')) continue; // our own navigation layers
       if (l.type === 'background') set(l.id, 'background-color', P.land);
       else if (l.type === 'fill') {
         let c = P.land;
@@ -122,6 +136,7 @@
   function moveCamera() {
     if (state.lat == null) return;
     marker.setLngLat([state.lon, state.lat]);
+    if (!state.follow) return; // free look: the rider is dragging the map around
     const targetZoom = zoomFor(state.speed);
     state.zoom += (targetZoom - state.zoom) * 0.25; // smooth so it never jumps
     const opts = {
@@ -131,6 +146,14 @@
     if (first) { map.jumpTo(opts); first = false; }
     else map.easeTo({ ...opts, duration: 900, easing: (t) => t, essential: true });
   }
+
+  // dragging / pinching the map = free look; the Recenter pill brings follow-mode back
+  ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart'].forEach((ev) => map.on(ev, (e) => {
+    if (e.originalEvent && state.follow) { state.follow = false; H.emit('follow'); }
+  }));
+  H.recenter = () => { state.follow = true; H.emit('follow'); moveCamera(); };
+  H.on('follow', () => $('#recenter').classList.toggle('hidden', state.follow));
+  $('#recenter').onclick = () => H.recenter();
 
   /* ---------- fixes (GPS or simulation) ---------- */
   const toRad = (d) => d * Math.PI / 180;
@@ -144,6 +167,8 @@
     const x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) - Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
     return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
+
+  H.util = { toRad, distM, bearing };
 
   function onFix(f) {
     const now = Date.now();
@@ -162,7 +187,7 @@
 
     if (!state.prev || distM(state.prev, cur) > 4) state.prev = cur;
     state.lat = f.lat; state.lon = f.lon; state.acc = f.acc; state.lastFix = now;
-    render(); moveCamera();
+    render(); moveCamera(); H.emit('fix');
   }
 
   /* ---------- UI ---------- */
@@ -181,6 +206,7 @@
     let alert = 'none';
     if (lim != null) { const over = v - lim; alert = over >= 15 ? 'danger' : over > 3 ? 'warn' : 'none'; }
     document.body.dataset.alert = alert;
+    if (alert !== state.alert) { state.alert = alert; H.emit('alert', { level: alert, limit: lim, speed: v }); }
     $('#ease').textContent = alert === 'none' ? '' : `Ease off · limit ${lim}`;
   }
 
@@ -203,6 +229,7 @@
     state.muted = m; store.set('muted', m);
     $('#slash').style.display = m ? '' : 'none';
     $('#waves').style.display = m ? 'none' : '';
+    H.emit('mute', m);
   }
   $('#muteBtn').onclick = () => setMuted(!state.muted);
   $('#menuBtn').onclick = () => $('#sheet').classList.toggle('hidden');
@@ -225,6 +252,7 @@
   function start() {
     if (started) return; started = true;
     $('#start').classList.add('hidden');
+    H.emit('start'); // unlocks audio and speech (browsers need a tap first)
     keepAwake();
     if (state.sim) runSim();
     else if ('geolocation' in navigator) {
@@ -244,8 +272,13 @@
     const step = () => {
       t++;
       const kmh = fixed != null ? fixed : Math.max(0, 55 + 55 * Math.sin(t / 12));
-      const mps = kmh / 3.6; hdg = (hdg + 1.5) % 360;
-      lat += (mps * Math.cos(toRad(hdg))) / 111320; lon += (mps * Math.sin(toRad(hdg))) / (111320 * Math.cos(toRad(lat)));
+      const mps = kmh / 3.6;
+      const onRoute = H.simNav && H.simNav.step(mps); // while navigating, the sim rides the route
+      if (onRoute) { lat = onRoute.lat; lon = onRoute.lon; hdg = onRoute.heading; }
+      else {
+        hdg = (hdg + 1.5) % 360;
+        lat += (mps * Math.cos(toRad(hdg))) / 111320; lon += (mps * Math.sin(toRad(hdg))) / (111320 * Math.cos(toRad(lat)));
+      }
       onFix({ lat, lon, speed: mps, heading: hdg, acc: 5 });
     };
     step(); setInterval(step, 1000);

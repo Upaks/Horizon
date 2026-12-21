@@ -31,7 +31,33 @@
 <div class="bar"><i id="barfill"></i></div>
 <div class="abs ease" id="ease"></div>
 
+<div class="glass turn hidden" id="turn">
+  <div class="tarr" id="tarr"></div>
+  <div class="tinfo"><b id="tdist">–</b><span id="ttext"></span><small id="teta"></small></div>
+  <button class="x" id="endNav" aria-label="End navigation">✕</button>
+</div>
+
+<div class="glass turn hidden" id="preview">
+  <div class="tinfo"><b id="pname">Destination</b><span id="pstats"></span>
+    <div class="pbtns"><button class="go sm" id="goBtn">Go</button><button class="ghost" id="cancelBtn">Cancel</button></div>
+  </div>
+</div>
+
+<button class="glass pill hidden" id="recenter">⌖ Recenter</button>
+<div class="glass toast hidden" id="toast"></div>
+
+<div class="glass search hidden" id="search">
+  <div class="srow">
+    <input id="q" type="search" placeholder="Where to?" autocomplete="off" enterkeyhint="search">
+    <button class="x" id="closeSearch" aria-label="Close">✕</button>
+  </div>
+  <div class="results" id="results"></div>
+</div>
+
 <div class="controls">
+  <button class="round glass" id="searchBtn" aria-label="Search destination">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+  </button>
   <button class="round glass" id="muteBtn" aria-label="Voice on/off">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 9v6h4l5 4V5L8 9H4z"/>
@@ -68,5 +94,7 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="js/app.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/nav.js"></script>
 </body>
 </html>
