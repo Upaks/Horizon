@@ -312,3 +312,91 @@ body[data-alert="danger"] .ease{color:var(--danger)}
   .tabs button{font-size:12px}
   .speed .n{font-size:clamp(70px,min(32vh,30vw),210px)}
 }
+
+/* ======================================================================
+   Responsive pass: phones of every size, upright and sideways.
+   "Compact" = narrower than 480px OR shorter than 430px.
+   Rules: nothing overlaps, essentials first (speed, turn card, limit),
+   icons instead of words when space is short, long content scrolls.
+   ====================================================================== */
+#recenterBtn{display:none!important}
+.controls{position:absolute}
+@media (max-width:480px),(max-height:430px){
+  /* Recenter: round icon button sitting beside the bottom button of the column, so it never covers anything */
+  #recenter{display:none!important}
+  #recenterBtn:not(.hidden){display:flex!important;position:absolute;right:calc(100% + 10px);bottom:0}
+  .bar{width:min(46vw,calc(100vw - 170px))}
+  .start{overflow:auto;padding:12px}
+  .start-card{padding:22px 20px;max-width:calc(100vw - 24px);margin:auto}
+  .start-card h1{font-size:44px}
+  .start-card p{font-size:15px;margin-bottom:16px}
+  .go{padding:16px;font-size:19px}
+}
+
+/* weather / parked screen: a scrolling column instead of free-floating boxes */
+@media (max-width:700px),(max-height:360px){
+  .parked{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 20px max(18px,env(safe-area-inset-left))}
+  .parked .sky{position:fixed}
+  .pw-clock,.pw-main,.pw-cards,.pw-foot{position:relative;left:auto;right:auto;top:auto;bottom:auto}
+  .pw-temp{font-size:clamp(64px,min(24vw,26vh),130px)}
+  .pw-cond{font-size:clamp(20px,5vw,30px);margin-top:2px}
+  .pw-sub{max-width:none;font-size:13px;line-height:1.4}
+  .pw-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+  .pw-cards .card{width:auto;padding:12px 14px}
+  .pw-cards b{font-size:clamp(20px,5.4vw,28px);white-space:nowrap;margin-top:4px}
+  .pw-foot{flex-wrap:wrap;gap:4px 14px;justify-content:space-between;margin-top:auto;padding-top:8px}
+}
+
+/* sideways phones (short screens): smaller buttons, limit sign tucked under the top row, controls clear of everything */
+@media (max-height:430px){
+  .round{width:44px;height:44px}
+  .controls{gap:8px;bottom:60px}
+  .mini{height:44px}
+  .turn{padding:8px 12px 8px 14px;gap:12px}
+}
+@media (max-height:340px){
+  .round{width:40px;height:40px}
+  .controls{gap:6px;bottom:56px}
+  .limit{top:52px;width:46px;height:46px;border-width:4px;font-size:20px}
+  .chip{padding:4px 10px 4px 8px;font-size:13px}
+  .clock{font-size:17px}
+  .mini{height:40px;bottom:6px}
+  .haz{padding:6px 14px;font-size:14px}
+}
+
+/* very narrow: fold the music strip down to art + play, tighten chips */
+@media (max-width:340px){
+  .mini .mt,#miniNext{display:none}
+  .mini{right:auto;width:auto;padding:0 6px 0 6px;gap:6px}
+  .chip{padding:4px 8px 4px 6px;font-size:13px}
+  .pw-cards{grid-template-columns:repeat(2,1fr)}
+}
+
+/* upright phones: Recenter sits above the button column (clear of the speed number); sideways it stays beside the bottom button */
+@media (max-width:480px){
+  #recenterBtn:not(.hidden){right:0;bottom:calc(100% + 12px)}
+}
+/* sideways: keep the big number below the turn card */
+@media (max-height:430px){
+  .speed .n{font-size:clamp(60px,28vh,210px)}
+  #turn{top:48px}
+}
+@media (max-height:340px){
+  .speed{bottom:88px}.bar{bottom:72px}.ease{bottom:48px}
+}
+@media (max-width:340px){
+  .round{width:52px;height:52px}
+  .controls{gap:10px}
+}
+
+/* sideways phones: music player and song list side by side instead of one long scroll */
+@media (max-height:430px) and (min-width:481px){
+  .msheet{height:min(94vh,380px);padding:20px 20px 8px}
+  .mgrid{grid-template-columns:1fr 1fr;height:100%;overflow:hidden;gap:18px}
+  .mplayer{justify-content:flex-start;gap:8px;overflow:auto}
+  .wave{display:none}
+  .mart.big{width:56px;height:56px}
+  .mctl{gap:16px}.mbtn.big{width:52px;height:52px}
+  .mlist{overflow:hidden}
+  .tlist{min-height:0}
+}

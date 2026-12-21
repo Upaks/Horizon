@@ -168,8 +168,10 @@
     if (e.originalEvent && state.follow) { state.follow = false; H.emit('follow'); }
   }));
   H.recenter = () => { state.follow = true; H.emit('follow'); moveCamera(); };
-  H.on('follow', () => $('#recenter').classList.toggle('hidden', state.follow));
+  // two looks for the same action: a labelled pill on wide screens, a round icon button beside the controls on small ones
+  H.on('follow', () => { $('#recenter').classList.toggle('hidden', state.follow); $('#recenterBtn').classList.toggle('hidden', state.follow); });
   $('#recenter').onclick = () => H.recenter();
+  $('#recenterBtn').onclick = () => H.recenter();
 
   /* ---------- fixes (GPS or simulation) ---------- */
   const toRad = (d) => d * Math.PI / 180;
