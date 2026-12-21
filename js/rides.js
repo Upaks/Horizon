@@ -111,8 +111,9 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveLive(); });
 
   /* ================= fuel ================= */
-  let fuel = Object.assign({ tank: 0, kmpl: 0, warn: 80, used: 0, fired: [] }, store.get('fuel', {}));
-  const fuelOn = () => fuel.tank > 0 && fuel.kmpl > 0;
+  let fuel = Object.assign({ enabled: true, tank: 0, kmpl: 0, warn: 80, used: 0, fired: [] }, store.get('fuel', {}));
+  // off = no chip, no alerts, and distance is not counted; the tank settings are kept
+  const fuelOn = () => fuel.enabled !== false && fuel.tank > 0 && fuel.kmpl > 0;
   const fuelRange = () => fuel.tank * fuel.kmpl;
   const fuelLeft = () => Math.max(0, fuelRange() - fuel.used);
   const saveFuel = () => store.set('fuel', fuel);
@@ -188,8 +189,10 @@
     try { m = new maplibregl.Map({ container: box, style: H.styleUrl, bounds, fitBoundsOptions: { padding: 36, maxZoom: 17 }, attributionControl: { compact: true }, fadeDuration: 0, maxPitch: 70 }); }
     catch (e) { box.innerHTML = routeSvg(r.pts, S); return; }
     rmap = m;
+    // keep the map credit as the small (i) button so it never covers a small map
+    const fold = () => { const at = box.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); };
     m.on('style.load', () => {
-      ok = true;
+      ok = true; fold(); m.once('idle', fold); setTimeout(fold, 2500);
       H.recolorBase && H.recolorBase(m);
       m.addSource('ride', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
       m.addLayer({ id: 'rr-casing', type: 'line', source: 'ride', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': bg, 'line-width': 9, 'line-opacity': 0.9 } });
@@ -234,8 +237,11 @@
   }
 
   function fuelHtml() {
-    const n = nearestText(), on = fuelOn(), pct = on ? Math.min(100, (fuel.used / fuelRange()) * 100) : 0;
-    return `<div class="ovhead"><b>Fuel and range</b><button class="x" data-act="close" aria-label="Close">✕</button></div>
+    const n = nearestText(), on = fuelOn(), pct = on ? Math.min(100, (fuel.used / fuelRange()) * 100) : 0, enabled = fuel.enabled !== false;
+    const head = `<div class="ovhead"><b>Fuel and range</b><button class="x" data-act="close" aria-label="Close">✕</button></div>
+      <button class="ghost wide${enabled ? ' onbtn' : ''}" data-act="fueltoggle">Fuel reminder: ${enabled ? 'On' : 'Off'}</button>`;
+    if (!enabled) return head + '<p class="note">The fuel chip and alerts are hidden and no distance is counted. Your tank settings are kept, so you can turn it back on any time.</p>';
+    return head + `
       <div class="frow"><label for="fTank">Tank size (litres)</label><input id="fTank" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="${fuel.tank || ''}" placeholder="e.g. 5.5"></div>
       <div class="frow"><label for="fEco">Fuel economy (km per litre)</label><input id="fEco" type="number" inputmode="decimal" min="0" max="120" step="1" value="${fuel.kmpl || ''}" placeholder="e.g. 40"></div>
       <div class="frow"><label for="fWarn">Warn me when this much of the tank is used</label><select id="fWarn">${[60, 70, 80, 90].map((v) => `<option value="${v}"${v === fuel.warn ? ' selected' : ''}>${v}%</option>`).join('')}</select></div>
@@ -267,6 +273,7 @@
     else if (act === 'open') openView('recap', id);
     else if (act === 'colors') setColors(!colorsOn);
     else if (act === 'del') { rides = rides.filter((r) => r.id !== id); dbDel(id); openView('list'); renderMenu(); }
+    else if (act === 'fueltoggle') { fuel.enabled = fuel.enabled === false; if (fuel.enabled) { fuel.fired = []; fuelPrev = null; } saveFuel(); renderChip(); renderMenu(); openView('fuel'); }
     else if (act === 'filled') { fuel.used = 0; fuel.fired = []; saveFuel(); renderChip(); renderMenu(); H.toast && H.toast('Fuel range reset. Full tank.', 2500); openView('fuel'); }
     else if (act === 'gofuel') { const n = nearestText(); if (n && H.nav) { closeView(); H.nav.goTo({ lat: n.f.lat, lon: n.f.lon, name: n.f.name || 'Fuel station' }); } }
   });
@@ -285,8 +292,8 @@
       ? `Riding now: ${km1(ride.km)} · ${dur(ride.mov)} · saved automatically when you stop`
       : rides.length ? `${rides.length} saved · last ride ${km1(rides[0].km)} on ${dayText(rides[0].t0)}` : 'Rides are saved automatically on this phone.';
     $('#endRideBtn').disabled = !ride;
-    $('#fuelInfo').textContent = fuelOn()
-      ? `About ${Math.round(fuelLeft())} km left of ${Math.round(fuelRange())} km (estimate)`
+    $('#fuelInfo').textContent = fuel.enabled === false ? 'Fuel reminder is off.'
+      : fuelOn() ? `About ${Math.round(fuelLeft())} km left of ${Math.round(fuelRange())} km (estimate)`
       : 'Add your tank size and economy for a range reminder.';
   }
   $('#ridesBtn').onclick = () => openView('list');

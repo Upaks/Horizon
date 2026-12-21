@@ -178,6 +178,7 @@
   $('#goBtn').onclick = () => { if (!pending) return; const p = pending; pending = null; $('#preview').classList.add('hidden'); startNav(p.dest, p.route); };
 
   function startNav(dest, route) {
+    document.body.classList.add('navigating');
     nav.active = true; nav.dest = dest; prepare(route); saveNav(); simAlong = 0; lastReroute = Date.now();
     placePin(dest); showRoute();
     $('#turn').classList.remove('hidden');
@@ -186,6 +187,7 @@
   }
   function showRoute() { setLine(coords); }
   function stopNav(msg) {
+    document.body.classList.remove('navigating');
     nav.active = false; nav.dest = null; nav.route = null; coords = []; steps = [];
     H.store.set('activeNav', null);
     $('#turn').classList.add('hidden'); setLine(null); clearPin();
